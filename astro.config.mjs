@@ -173,6 +173,44 @@ export default defineConfig({
                 },
               ],
             },
+            {
+              label: "Persistencia",
+              translations: { ca: "Persistència" },
+              collapsed: true,
+              items: [
+                { slug: "persistencia" },
+                {
+                  label: "De memoria a almacenamiento",
+                  translations: { ca: "De la memòria a l’emmagatzematge" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "persistencia/datos-asincronos" } }],
+                },
+                {
+                  label: "Preferencias",
+                  translations: { ca: "Preferències" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "persistencia/preferencias" } }],
+                },
+                {
+                  label: "Datos sensibles",
+                  translations: { ca: "Dades sensibles" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "persistencia/datos-sensibles" } }],
+                },
+                {
+                  label: "Base de datos local",
+                  translations: { ca: "Base de dades local" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "persistencia/base-de-datos" } }],
+                },
+                {
+                  label: "Datos remotos",
+                  translations: { ca: "Dades remotes" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "persistencia/datos-remotos" } }],
+                },
+              ],
+            },
           ],
         },
         {
