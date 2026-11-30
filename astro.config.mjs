@@ -246,6 +246,18 @@ export default defineConfig({
                 { slug: "proyecto-integrador/entrega-2/ampliaciones" },
               ],
             },
+            {
+              label: "Entrega 3",
+              translations: { ca: "Lliurament 3" },
+              collapsed: false,
+              items: [
+                { label: "Enunciado y organización", translations: { ca: "Enunciat i organització" }, slug: "proyecto-integrador/entrega-3" },
+                { slug: "proyecto-integrador/entrega-3/datos-locales" },
+                { slug: "proyecto-integrador/entrega-3/datos-remotos" },
+                { slug: "proyecto-integrador/entrega-3/estados-de-carga" },
+                { slug: "proyecto-integrador/entrega-3/ampliaciones" },
+              ],
+            },
           ],
         },
       ],

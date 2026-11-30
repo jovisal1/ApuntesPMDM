@@ -24,5 +24,6 @@ Pots triar el nom, la identitat visual i la distribució de les pantalles. Les i
 | --- | --- |
 | [Primera entrega](./entrega-1/) | Construir almenys set pantalles connectades, representar les dades amb models i obtindre-les mitjançant DTO, un servici local i repositoris. |
 | [Segona entrega](./entrega-2/) | Configurar rutes amb `go_router` i desenvolupar els formularis d’accés, registre i reserva, amb validació, revisió i creació de reserves en memòria. |
+| [Tercera entrega](./entrega-3/) | Obtindre i guardar espais, usuaris i reserves en una API amb json-server; guardar en el dispositiu els recordatoris (SQLite), les preferències i la sessió; i mostrar els estats de càrrega, buit i error. |
 
 Consulta l’enunciat i els apartats de l’entrega que estigues desenvolupant. Allí trobaràs els requisits de les pantalles, els recorreguts que han de funcionar i les ampliacions opcionals.

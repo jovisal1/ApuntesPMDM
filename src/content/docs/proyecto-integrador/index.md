@@ -24,5 +24,6 @@ Puedes elegir el nombre, la identidad visual y la distribución de las pantallas
 | --- | --- |
 | [Primera entrega](./entrega-1/) | Construir al menos siete pantallas conectadas, representar los datos con modelos y obtenerlos mediante DTO, un servicio local y repositorios. |
 | [Segunda entrega](./entrega-2/) | Configurar rutas con `go_router` y desarrollar los formularios de acceso, registro y reserva, con validación, revisión y creación de reservas en memoria. |
+| [Tercera entrega](./entrega-3/) | Obtener y guardar espacios, usuarios y reservas en una API con json-server; guardar en el dispositivo los recordatorios (SQLite), las preferencias y la sesión; y mostrar los estados de carga, vacío y error. |
 
 Consulta el enunciado y los apartados de la entrega que estés desarrollando. Allí encontrarás los requisitos de las pantallas, los recorridos que deben funcionar y las ampliaciones opcionales.
