@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-Hi ha dades xicotetes que convé recordar encara que no tinguen res a veure amb els registres de l’aplicació: si l’usuari vol veure consells, què va buscar l’última vegada o quin tema preferix. Són **preferències**: valors solts, sense relacions entre ells, que es guarden amb un nom i es recuperen per eixe nom.
+Hi ha dades xicotetes que convé recordar encara que no tinguen res a veure amb els registres de l’aplicació: si l’usuari vol el text dels seus mems en majúscules, què va buscar l’última vegada o quin tema preferix. Són **preferències**: valors solts, sense relacions entre ells, que es guarden amb un nom i es recuperen per eixe nom.
 
-Pensa en les notes adhesives del monitor: cada una té una etiqueta i un valor curt («impressora: planta 2»). Són perfectes per a això, però ningú no guardaria allí la llista d’alumnes d’un curs.
+Pensa en les notes adhesives del monitor: cada una té una etiqueta i un valor curt («impressora: planta 2»). Són perfectes per a això, però ningú guardaria allí la col·lecció de mems de tota la classe.
 
 ## Què guarda `shared_preferences`
 
@@ -15,17 +15,17 @@ El paquet **`shared_preferences`** guarda parells **clau-valor** en l’emmagatz
 
 | Tipus | Exemple |
 | --- | --- |
-| `bool` | `mostrar_consejos` → `true` |
+| `bool` | `texto_mayusculas` → `true` |
 | `int` | `veces_abierta` → `3` |
 | `double` | `tamano_texto` → `1.2` |
-| `String` | `ultima_busqueda_talleres` → `cer` |
-| `List<String>` | `talleres_recientes` → `['20', '10']` |
+| `String` | `ultima_busqueda_plantillas` → `fry` |
+| `List<String>` | `plantillas_recientes` → `['7', '1']` |
 
 | Guarda-ho en preferències | No ho guardes en preferències |
 | --- | --- |
-| Ajustos de la interfície: tema, consells, idioma | Identificadors de sessió, tokens o contrasenyes |
+| Ajustos de la interfície: tema, majúscules, idioma | Identificadors de sessió, tokens o contrasenyes |
 | Últim filtre o ordre triat | Dades personals completes d’un usuari |
-| Indicadors senzills, com «ja ha vist la benvinguda» | Llistes de registres que es consulten o es relacionen |
+| Indicadors senzills, com «ja ha vist la benvinguda» | Llistes de registres que es consulten o relacionen |
 
 Les preferències es guarden sense xifrar. Per a les dades sensibles usarem l’[emmagatzematge segur](../datos-sensibles/), i per als registres, la [base de dades local](../base-de-datos/).
 
@@ -50,11 +50,11 @@ En codi antic veuràs també `SharedPreferences.getInstance()`. És la forma ant
 
 ## L’exemple d’este apartat
 
-Farem que el catàleg recorde tres coses en tancar-lo i tornar-lo a obrir:
+Farem que MemeLab recorde tres coses en tancar-lo i tornar-lo a obrir:
 
-- L’interruptor **Mostrar consejos** de la pantalla Ajuda.
-- L’última cerca feta en **Talleres con go_router**.
-- El tema clar, fosc o el del sistema, triat també en Ajuda.
+- L’interruptor **Texto en mayúsculas** d’Ajustes, que a més decidirà com escriu l’editor.
+- L’última cerca feta en **Plantillas**.
+- El tema clar, fosc o el del sistema, triat també en Ajustes.
 
 Fitxers d’este apartat:
 
@@ -65,19 +65,20 @@ lib/
   data/repositories/ajustes_preferencias_repository.dart ← nou
   domain/repositories/ajustes_repository.dart            ← nou
   ui/core/app_router.dart                                ← passa els ajustos a les pantalles
-  ui/navegacion_avanzada/view_models/ayuda_viewmodel.dart ← nou
-  ui/navegacion_avanzada/ui/ayuda_pantalla.dart
-  ui/core/ruta_talleres.dart                             ← passa els ajustos al llistat
-  ui/navegacion_avanzada/ui/talleres_pantalla.dart
+  ui/ajustes/view_models/ajustes_viewmodel.dart          ← nou
+  ui/ajustes/ui/ajustes_pantalla.dart
+  ui/plantillas/view_models/detalle_plantilla_viewmodel.dart ← llig l’ajust
+  ui/plantillas/ui/detalle_plantilla_pantalla.dart
+  ui/plantillas/ui/plantillas_pantalla.dart              ← guarda i recupera la cerca
   domain/models/modo_tema.dart                           ← nou
   ui/core/view_models/tema_viewmodel.dart                ← nou
-  ui/core/aplicacion_catalogo.dart                       ← nou
+  ui/core/aplicacion_memelab.dart                        ← nou
 ```
 
 ## Com treballarem
 
-1. **[Recordar un ajust](./ajustes/).** Servici, contracte i repositori d’ajustos, i una pantalla d’Ajuda que recorda el seu interruptor.
-2. **[Recordar l’últim filtre](./ultimo-filtro/).** El llistat de tallers guarda la cerca i la recupera en obrir-se sense filtre.
+1. **[Recordar un ajust](./ajustes/).** Servici, contracte i repositori d’ajustos, una pantalla d’Ajustes que recorda el seu interruptor i un editor que el respecta.
+2. **[Recordar l’últim filtre](./ultimo-filtro/).** El llistat de plantilles guarda la cerca i la recupera en obrir-se sense filtre.
 3. **[Recordar el tema](./tema/).** Un ajust que usa tota l’aplicació i que es llig abans de dibuixar la primera pantalla.
 
 Comença per [Recordar un ajust](./ajustes/).

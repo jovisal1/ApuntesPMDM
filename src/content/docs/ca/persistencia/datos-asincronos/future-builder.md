@@ -6,23 +6,24 @@ sidebar:
 
 Flutter inclou un widget que espera un `Future` i es reconstruïx quan canvia: **`FutureBuilder`**. És útil per a pantalles senzilles sense ViewModel, com una pantalla d’informació que llig una dada una vegada.
 
-Este fragment és només un exemple per a comparar; **no el copies junt amb la versió amb ViewModel**: en el catàleg usem la dels apartats anteriors.
+Este fragment és només un exemple per a comparar; **no el copies en MemeLab**: en l’aplicació usem la versió amb ViewModel dels apartats anteriors.
 
 ```dart
 class _AcercaDeState extends State<AcercaDe> {
-  late final Future<List<Taller>> _talleres = widget.repository.obtenerTalleres();
+  late final Future<List<Plantilla>> _plantillas =
+      widget.repository.obtenerPlantillas();
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Taller>>(
-    future: _talleres,
+  Widget build(BuildContext context) => FutureBuilder<List<Plantilla>>(
+    future: _plantillas,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
         return const Center(child: CircularProgressIndicator());
       }
       if (snapshot.hasError) {
-        return const Center(child: Text('No se han podido cargar los talleres.'));
+        return const Center(child: Text('No se han podido cargar las plantillas.'));
       }
-      return Text('Hay ${snapshot.data!.length} talleres disponibles.');
+      return Text('MemeLab tiene ${snapshot.data!.length} plantillas.');
     },
   );
 }
@@ -38,7 +39,6 @@ class _AcercaDeState extends State<AcercaDe> {
 | Temps límit, filtres, errors propis | En la pantalla | En el ViewModel |
 | Provar la lògica sense interfície | Difícil | Senzill |
 
-Per al projecte i per al catàleg usarem ViewModels. Existix també `StreamBuilder`, que funciona igual que `FutureBuilder` però amb dades que arriben diverses vegades (un `Stream`). En este curs no el necessitarem.
-
+En MemeLab i en el projecte usarem ViewModels. Existix també `StreamBuilder`, que funciona igual que `FutureBuilder` però amb dades que arriben diverses vegades (un `Stream`). En este curs no el necessitarem.
 
 Continua amb [Errors habituals i comprovacions](../comprobaciones/).

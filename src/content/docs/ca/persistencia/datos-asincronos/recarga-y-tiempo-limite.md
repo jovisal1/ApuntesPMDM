@@ -4,7 +4,7 @@ sidebar:
   order: 6
 ---
 
-Ja tenim els components per a cada estat. En esta pàgina els reunim en les dos pantalles de l’exemple, el llistat i el detall de tallers, i afegim dos proteccions que necessita qualsevol pantalla que espera dades: no esperar indefinidament i poder actualitzar sense perdre el que es veu.
+Ja tenim els components per a cada estat. En esta pàgina els reunim en el llistat de plantilles i en l’editor, i afegim dos proteccions que necessita qualsevol pantalla que espera dades: no esperar indefinidament i poder actualitzar sense perdre el que es veu.
 
 ## Temps límit i recàrrega en el ViewModel
 
@@ -13,10 +13,31 @@ Abans de construir la pantalla, afegim dos capacitats al ViewModel del llistat:
 - Un **temps límit**. Si la petició no respon en 10 segons, la donem per fallida. Sense límit, una connexió penjada deixaria la pantalla carregant indefinidament.
 - Una **recàrrega que no buida la pantalla**. En lliscar cap avall per a actualitzar, les dades actuals es queden visibles fins que arriben les noves. Si la recàrrega falla, també es conserven i només avisem l’usuari.
 
-`lib/ui/navegacion_avanzada/view_models/talleres_viewmodel.dart` (substituïx `cargar()` per estos mètodes)
+`lib/ui/plantillas/view_models/plantillas_viewmodel.dart` (fitxer complet)
 
 ```dart
+import 'package:flutter/foundation.dart';
+import '../../../domain/models/plantilla.dart';
+import '../../../domain/repositories/memes_repository.dart';
+import '../../core/estado_carga.dart';
+
+class PlantillasViewModel extends ChangeNotifier {
+  PlantillasViewModel(this._repository, {String consulta = ''})
+    : consulta = consulta.trim();
+
+  final MemesRepository _repository;
+
+  /// Texto de búsqueda recibido en `?q=`. Vacío si no hay filtro.
+  final String consulta;
+
   static const tiempoLimite = Duration(seconds: 10);
+
+  EstadoCarga _estado = EstadoCarga.cargando;
+  List<Plantilla> _plantillas = const [];
+  bool _desechado = false;
+
+  EstadoCarga get estado => _estado;
+  List<Plantilla> get plantillas => _plantillas;
 
   /// Primera carga: muestra el estado de carga.
   Future<void> cargar() => _obtener(mostrarCarga: true);
@@ -32,24 +53,31 @@ Abans de construir la pantalla, afegim dos capacitats al ViewModel del llistat:
       notifyListeners();
     }
     try {
-      final todos = await _repository.obtenerTalleres().timeout(tiempoLimite);
+      final todas = await _repository.obtenerPlantillas().timeout(tiempoLimite);
       final buscado = consulta.toLowerCase();
-      _talleres = List.unmodifiable(
-        todos.where((t) => t.titulo.toLowerCase().contains(buscado)),
+      _plantillas = List.unmodifiable(
+        todas.where((p) => p.nombre.toLowerCase().contains(buscado)),
       );
-      _estado = _talleres.isEmpty ? EstadoCarga.vacio : EstadoCarga.datos;
+      _estado = _plantillas.isEmpty ? EstadoCarga.vacio : EstadoCarga.datos;
     } catch (e) {
-      debugPrint('No se han podido cargar los talleres: $e');
+      debugPrint('No se han podido cargar las plantillas: $e');
       correcto = false;
       // En una recarga con datos visibles, los conservamos.
-      if (mostrarCarga || _talleres.isEmpty) _estado = EstadoCarga.error;
+      if (mostrarCarga || _plantillas.isEmpty) _estado = EstadoCarga.error;
     }
     if (!_desechado) notifyListeners();
     return correcto;
   }
+
+  @override
+  void dispose() {
+    _desechado = true;
+    super.dispose();
+  }
+}
 ```
 
-`cargar()` continua tornant `Future<void>`: amb `=>`, el `bool` d’`_obtener` es descarta.
+`cargar()` continua tornant `Future<void>`: amb `=>`, el `bool` de `_obtener` es descarta.
 
 `timeout` embolcalla el `Future`: si no es completa a temps, llança una `TimeoutException`, que el `catch` convertix en l’estat `error`. `debugPrint` deixa el detall tècnic en la consola per a qui desenvolupa.
 
@@ -57,56 +85,64 @@ Ací posem el límit en el ViewModel del llistat per a veure’l en un sol lloc.
 
 ## La pantalla crea el seu ViewModel una sola vegada
 
-Fins ara, el `builder` de la ruta creava el ViewModel i el passava a la pantalla. Amb dades asíncrones això és un problema: el router pot tornar a executar el `builder` en qualsevol reconstrucció, i cada vegada crearia un ViewModel nou i repetiria la petició.
+La ruta ja no crea el ViewModel: passa el **repositori** i la **consulta**, i la pantalla s’encarrega de crear el seu ViewModel en `initState`, carregar-lo i alliberar-lo en `dispose`.
 
-Per això, la ruta passarà el **repositori** i la **consulta**, i la pantalla s’encarregarà de crear el seu ViewModel en `initState`, carregar-lo i alliberar-lo en `dispose`.
-
-`lib/ui/core/ruta_talleres.dart` (canvia el `builder` del llistat)
+`lib/ui/core/app_router.dart` (canvia el `builder` de `/plantillas`)
 
 ```dart
-builder: (context, state) => TalleresPantalla(
+builder: (context, state) => PlantillasPantalla(
   repository: repository,
   consulta: state.uri.queryParameters['q'] ?? '',
 ),
 ```
 
-`lib/ui/navegacion_avanzada/ui/talleres_pantalla.dart`
+`lib/ui/plantillas/ui/plantillas_pantalla.dart`
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../domain/repositories/inscripciones_repository.dart';
+import '../../../domain/repositories/memes_repository.dart';
 import '../../core/estado_carga.dart';
 import '../../core/ui/estado_error.dart';
 import '../../core/ui/estado_vacio.dart';
 import '../../core/ui/lista_esqueleto.dart';
-import '../view_models/talleres_viewmodel.dart';
+import '../view_models/plantillas_viewmodel.dart';
 
-class TalleresPantalla extends StatefulWidget {
-  const TalleresPantalla({super.key, required this.repository, required this.consulta});
+class PlantillasPantalla extends StatefulWidget {
+  const PlantillasPantalla({
+    super.key,
+    required this.repository,
+    required this.consulta,
+  });
 
-  final InscripcionesRepository repository;
+  final MemesRepository repository;
   final String consulta;
 
   @override
-  State<TalleresPantalla> createState() => _TalleresPantallaState();
+  State<PlantillasPantalla> createState() => _PlantillasPantallaState();
 }
 
-class _TalleresPantallaState extends State<TalleresPantalla> {
-  late TalleresViewModel _viewModel;
+class _PlantillasPantallaState extends State<PlantillasPantalla> {
+  late PlantillasViewModel _viewModel;
 
   @override
   void initState() {
     super.initState();
-    _viewModel = TalleresViewModel(widget.repository, consulta: widget.consulta)..cargar();
+    _viewModel = PlantillasViewModel(
+      widget.repository,
+      consulta: widget.consulta,
+    )..cargar();
   }
 
   @override
-  void didUpdateWidget(TalleresPantalla anterior) {
+  void didUpdateWidget(PlantillasPantalla anterior) {
     super.didUpdateWidget(anterior);
     if (anterior.consulta != widget.consulta) {
       _viewModel.dispose();
-      _viewModel = TalleresViewModel(widget.repository, consulta: widget.consulta)..cargar();
+      _viewModel = PlantillasViewModel(
+        widget.repository,
+        consulta: widget.consulta,
+      )..cargar();
     }
   }
 
@@ -131,21 +167,15 @@ class _TalleresPantallaState extends State<TalleresPantalla> {
 
   void _buscar(String texto) {
     final consulta = texto.trim();
-    context.goNamed('talleres', queryParameters: {if (consulta.isNotEmpty) 'q': consulta});
+    context.goNamed(
+      'plantillas',
+      queryParameters: {if (consulta.isNotEmpty) 'q': consulta},
+    );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Talleres'),
-      actions: [
-        IconButton(
-          tooltip: 'Catálogo',
-          icon: const Icon(Icons.home_outlined),
-          onPressed: () => context.go('/'),
-        ),
-      ],
-    ),
+    appBar: AppBar(title: const Text('Plantillas')),
     body: Column(
       children: [
         Padding(
@@ -154,7 +184,7 @@ class _TalleresPantallaState extends State<TalleresPantalla> {
             key: ValueKey(widget.consulta),
             initialValue: widget.consulta,
             decoration: const InputDecoration(
-              labelText: 'Buscar por título',
+              labelText: 'Buscar plantilla',
               prefixIcon: Icon(Icons.search),
               border: OutlineInputBorder(),
             ),
@@ -170,26 +200,34 @@ class _TalleresPantallaState extends State<TalleresPantalla> {
               EstadoCarga.vacio => EstadoVacio(
                 icono: Icons.search_off,
                 mensaje: widget.consulta.isEmpty
-                    ? 'Todavía no hay talleres'
-                    : 'No hay talleres para esta búsqueda',
+                    ? 'Todavía no hay plantillas'
+                    : 'Ninguna plantilla coincide con la búsqueda',
               ),
               EstadoCarga.error => EstadoError(
-                mensaje: 'No se han podido cargar los talleres.',
+                mensaje: 'No se han podido cargar las plantillas.',
                 onReintentar: _viewModel.cargar,
               ),
               EstadoCarga.datos => RefreshIndicator(
                 onRefresh: _recargar,
                 child: ListView.builder(
-                  itemCount: _viewModel.talleres.length,
+                  itemCount: _viewModel.plantillas.length,
                   itemBuilder: (context, index) {
-                    final taller = _viewModel.talleres[index];
+                    final plantilla = _viewModel.plantillas[index];
                     return ListTile(
-                      title: Text(taller.titulo),
-                      subtitle: Text('Identificador: ${taller.id}'),
+                      leading: SizedBox.square(
+                        dimension: 56,
+                        child: Image.network(
+                          plantilla.imagenUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.broken_image_outlined),
+                        ),
+                      ),
+                      title: Text(plantilla.nombre),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.goNamed(
-                        'taller',
-                        pathParameters: {'id': taller.id},
+                        'plantilla',
+                        pathParameters: {'id': plantilla.id},
                         queryParameters: _filtro,
                       ),
                     );
@@ -213,107 +251,118 @@ Què fa cada part:
 - **`switch`** torna un widget diferent per a cada valor d’`EstadoCarga`. Com que l’`enum` té quatre valors i els quatre estan coberts, l’analitzador avisarà si algun dia afegim un estat i oblidem dibuixar-lo.
 - **`RefreshIndicator`** ja el coneixes de [Gestos i actualització](../../../widgets/otros/gestos-y-actualizacion/). El seu `onRefresh` necessita un `Future`: mostra el seu propi indicador fins que `_recargar()` acaba, i la llista continua visible mentrestant. Si la recàrrega falla, un `SnackBar` ho explica i la llista no desapareix.
 
-## El detall seguix el mateix esquema
+## L’editor seguix el mateix esquema
 
-La pantalla del detall també passa a crear el seu ViewModel. La ruta li passa el repositori i l’identificador:
+L’editor també passa a crear el seu ViewModel. La ruta li passa el repositori i l’identificador:
 
-`lib/ui/core/ruta_talleres.dart` (canvia el `builder` de la ruta `:id`)
+`lib/ui/core/app_router.dart` (canvia el `builder` de la ruta `:id`)
 
 ```dart
-builder: (context, state) => DetalleTallerPantalla(
+builder: (context, state) => DetallePlantillaPantalla(
   repository: repository,
   id: state.pathParameters['id']!,
 ),
 ```
 
-Amb este canvi, `ruta_talleres.dart` ja no crea ViewModels: pots llevar les dos importacions de `view_models/`.
+Amb este canvi, `app_router.dart` ja no crea ViewModels: lleva les seues dos importacions de `plantillas/view_models/`.
 
-`lib/ui/navegacion_avanzada/ui/detalle_taller_pantalla.dart`
+`lib/ui/plantillas/ui/detalle_plantilla_pantalla.dart`
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../../domain/repositories/inscripciones_repository.dart';
+import '../../../domain/repositories/memes_repository.dart';
 import '../../core/estado_carga.dart';
 import '../../core/ui/estado_error.dart';
 import '../../core/ui/estado_vacio.dart';
-import '../view_models/detalle_taller_viewmodel.dart';
+import '../../core/ui/meme_vista.dart';
+import '../view_models/detalle_plantilla_viewmodel.dart';
 
-class DetalleTallerPantalla extends StatefulWidget {
-  const DetalleTallerPantalla({
+class DetallePlantillaPantalla extends StatefulWidget {
+  const DetallePlantillaPantalla({
     super.key,
     required this.repository,
     required this.id,
   });
 
-  final InscripcionesRepository repository;
+  final MemesRepository repository;
   final String id;
 
   @override
-  State<DetalleTallerPantalla> createState() => _DetalleTallerPantallaState();
+  State<DetallePlantillaPantalla> createState() =>
+      _DetallePlantillaPantallaState();
 }
 
-class _DetalleTallerPantallaState extends State<DetalleTallerPantalla> {
-  late DetalleTallerViewModel _viewModel;
+class _DetallePlantillaPantallaState extends State<DetallePlantillaPantalla> {
+  late DetallePlantillaViewModel _viewModel;
+  final _superior = TextEditingController();
+  final _inferior = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _viewModel = DetalleTallerViewModel(widget.repository, widget.id)..cargar();
+    _viewModel = _crearViewModel()..cargar();
   }
 
+  DetallePlantillaViewModel _crearViewModel() =>
+      DetallePlantillaViewModel(widget.repository, widget.id);
+
   @override
-  void didUpdateWidget(DetalleTallerPantalla anterior) {
+  void didUpdateWidget(DetallePlantillaPantalla anterior) {
     super.didUpdateWidget(anterior);
     if (anterior.id != widget.id) {
       _viewModel.dispose();
-      _viewModel = DetalleTallerViewModel(widget.repository, widget.id)..cargar();
+      _viewModel = _crearViewModel()..cargar();
     }
   }
 
   @override
   void dispose() {
     _viewModel.dispose();
+    _superior.dispose();
+    _inferior.dispose();
     super.dispose();
-  }
-
-  void _volver() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/talleres');
-    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Detalle del taller')),
+    appBar: AppBar(title: const Text('Crear meme')),
     body: ListenableBuilder(
-      listenable: _viewModel,
+      listenable: Listenable.merge([_viewModel, _superior, _inferior]),
       builder: (context, _) => switch (_viewModel.estado) {
-        EstadoCarga.cargando => const Center(child: CircularProgressIndicator()),
+        EstadoCarga.cargando => const Center(
+          child: CircularProgressIndicator(),
+        ),
         EstadoCarga.vacio => EstadoVacio(
           icono: Icons.search_off,
-          mensaje: 'No existe el taller ${widget.id}',
+          mensaje: 'No existe la plantilla ${widget.id}',
         ),
         EstadoCarga.error => EstadoError(
-          mensaje: 'No se ha podido cargar el taller.',
+          mensaje: 'No se ha podido cargar la plantilla.',
           onReintentar: _viewModel.cargar,
         ),
         EstadoCarga.datos => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           children: [
             Text(
-              _viewModel.taller!.titulo,
-              style: Theme.of(context).textTheme.headlineSmall,
+              _viewModel.plantilla!.nombre,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            Text('Identificador: ${_viewModel.taller!.id}'),
-            const SizedBox(height: 8),
-            Text('Ubicación actual: ${GoRouterState.of(context).uri}'),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _volver,
-              child: const Text('Volver al listado'),
+            const SizedBox(height: 12),
+            MemeVista(
+              imagenUrl: _viewModel.plantilla!.imagenUrl,
+              textoSuperior: _viewModel.textoMeme(_superior.text),
+              textoInferior: _viewModel.textoMeme(_inferior.text),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _superior,
+              maxLength: 60,
+              decoration: const InputDecoration(labelText: 'Texto de arriba'),
+            ),
+            TextField(
+              controller: _inferior,
+              maxLength: 60,
+              decoration: const InputDecoration(labelText: 'Texto de abajo'),
             ),
           ],
         ),
@@ -323,9 +372,10 @@ class _DetalleTallerPantallaState extends State<DetalleTallerPantalla> {
 }
 ```
 
-- L’estat `vacio` mostra el missatge que ja tenia la pantalla: «No existe el taller 999».
-- En l’estat `datos`, `_viewModel.taller!` és segur: el ViewModel només passa a `datos` quan ha trobat el taller.
+- **El ViewModel es crea en un mètode `_crearViewModel()`** perquè el necessitem en dos llocs: `initState` i `didUpdateWidget`. Quan el ViewModel reba més paràmetres, només caldrà canviar-lo ací.
+- **`Listenable.merge`** unix el ViewModel i els dos controladors: la pantalla es redibuixa quan arriba la plantilla i amb cada lletra que s’escriu.
+- L’estat `vacio` mostra el missatge que ja tenia la pantalla: «No existe la plantilla 99».
+- En l’estat `datos`, `_viewModel.plantilla!` és segur: el ViewModel només passa a `datos` quan ha trobat la plantilla.
 - Per a un únic element n’hi ha prou amb un indicador circular; l’esquelet té més sentit en llistes.
-
 
 Continua amb [Accions que tarden](../acciones-que-tardan/).

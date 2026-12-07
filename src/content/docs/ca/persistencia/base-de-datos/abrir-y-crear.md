@@ -13,10 +13,10 @@ El primer és un servici que òbriga la base de dades. La primera vegada que s�
 ```dart
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
-import 'inscripciones_local_service.dart';
+import 'memes_local_service.dart';
 
 class BaseDatosService {
-  BaseDatosService({this.nombreArchivo = 'catalogo.db'});
+  BaseDatosService({this.nombreArchivo = 'memelab.db'});
 
   final String nombreArchivo;
   static const version = 1;
@@ -40,55 +40,58 @@ class BaseDatosService {
     await db.execute('''
       CREATE TABLE usuarios (
         id INTEGER PRIMARY KEY,
+        apodo TEXT NOT NULL UNIQUE,
         nombre TEXT NOT NULL,
-        apellidos TEXT NOT NULL,
-        correo TEXT NOT NULL UNIQUE,
-        telefono TEXT NOT NULL,
-        localidad TEXT NOT NULL
+        correo TEXT NOT NULL UNIQUE
       )
     ''');
     await db.execute('''
-      CREATE TABLE talleres (
+      CREATE TABLE plantillas (
         id INTEGER PRIMARY KEY,
-        titulo TEXT NOT NULL
+        nombre TEXT NOT NULL,
+        imagen_url TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE inscripciones (
+      CREATE TABLE memes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-        taller_id INTEGER NOT NULL REFERENCES talleres(id),
+        plantilla_id INTEGER NOT NULL REFERENCES plantillas(id),
+        texto_superior TEXT NOT NULL,
+        texto_inferior TEXT NOT NULL,
         fecha TEXT NOT NULL,
-        UNIQUE (usuario_id, taller_id)
+        UNIQUE (usuario_id, plantilla_id, texto_superior, texto_inferior)
       )
     ''');
     await _insertarDatosIniciales(db);
   }
 
   Future<void> _insertarDatosIniciales(Database db) async {
-    const origen = InscripcionesLocalService(espera: Duration.zero);
+    const origen = MemesLocalService(espera: Duration.zero);
     final lote = db.batch();
     for (final u in await origen.leerUsuarios()) {
       lote.insert('usuarios', {
         'id': u.codigo,
-        'nombre': u.nombrePila,
-        'apellidos': u.apellidos,
+        'apodo': u.alias,
+        'nombre': u.nombre,
         'correo': u.email.toLowerCase(),
-        'telefono': u.telefono,
-        'localidad': u.poblacion,
       });
     }
-    for (final t in await origen.leerTalleres()) {
-      lote.insert('talleres', {'id': t.codigo, 'titulo': t.etiqueta});
+    for (final p in await origen.leerPlantillas()) {
+      lote.insert('plantillas', {
+        'id': p.codigo,
+        'nombre': p.titulo,
+        'imagen_url': p.url,
+      });
     }
     await lote.commit(noResult: true);
   }
 }
 ```
 
-## On és el fitxer
+## On està el fitxer
 
-- **`getDatabasesPath()`** torna la carpeta on el sistema guarda les bases de dades d’esta aplicació. És una carpeta privada: altres aplicacions no poden llegir-la.
+- **`getDatabasesPath()`** torna la carpeta on el sistema guarda les bases de dades d’esta aplicació. És una carpeta privada: altres aplicacions no la poden llegir.
 - **`join`**, del paquet `path`, unix la carpeta i el nom amb el separador correcte. No concatenes rutes amb `/`.
 
 ## Com s’obri
@@ -96,7 +99,7 @@ class BaseDatosService {
 **`openDatabase`** rep la ruta i tres dades importants:
 
 - **`version`**: el número de versió de l’esquema. L’usarem en [Versions i migracions](../migraciones/) per a actualitzar la base de dades de qui ja té l’aplicació.
-- **`onConfigure`**: s’executa cada vegada que s’obri, abans que res. SQLite **no comprova les claus alienes** si no s’activa amb `PRAGMA foreign_keys = ON`; sense esta línia, `REFERENCES` no tindria cap efecte.
+- **`onConfigure`**: s’executa cada vegada que s’obri, abans de res. SQLite **no comprova les claus alienes** si no s’activa amb `PRAGMA foreign_keys = ON`; sense esta línia, `REFERENCES` no tindria cap efecte.
 - **`onCreate`**: s’executa **només la primera vegada**, quan el fitxer no existix. Ací creem les taules i carreguem les dades inicials.
 
 Si `onCreate` acaba amb un error, el fitxer no queda creat a mitges: `sqflite` l’executa dins d’una transacció.
@@ -117,18 +120,19 @@ Les tres sentències `CREATE TABLE` són SQL normal. Fixa’t en estos detalls:
 
 | Fragment | Què aconseguix |
 | --- | --- |
-| `id INTEGER PRIMARY KEY` | Usuaris i tallers conserven els codis de les dades d’exemple (1, 2, 10, 20…). |
-| `PRIMARY KEY AUTOINCREMENT` | Cada inscripció nova rep un identificador que no es reutilitza. |
-| `correo TEXT NOT NULL UNIQUE` | No hi pot haver dos usuaris amb el mateix correu. El guardem en minúscules per a comparar sense distingir majúscules. |
-| `REFERENCES usuarios(id) ON DELETE CASCADE` | Si s’esborra un usuari, s’esborren les seues inscripcions. |
-| `UNIQUE (usuario_id, taller_id)` | Un usuari no pot inscriure’s dos vegades en el mateix taller. |
-| `fecha TEXT` | SQLite no té tipus de data: guardem el text ISO 8601, com `2026-11-29T18:30:00.000`. |
+| `id INTEGER PRIMARY KEY` | Usuaris i plantilles conserven els codis de les dades d’exemple (1, 2, 3…). |
+| `PRIMARY KEY AUTOINCREMENT` | Cada mem nou rep un identificador que no es reutilitza. |
+| `apodo TEXT NOT NULL UNIQUE` i `correo … UNIQUE` | No hi pot haver dos usuaris amb el mateix sobrenom ni amb el mateix correu. Els guardem en minúscules per a comparar sense distingir majúscules. |
+| `REFERENCES usuarios(id) ON DELETE CASCADE` | Si s’esborra un usuari, s’esborren els seus mems. |
+| `REFERENCES plantillas(id)` | Un mem sempre usa una plantilla que existix. |
+| `UNIQUE (usuario_id, plantilla_id, texto_superior, texto_inferior)` | Un usuari no pot guardar dos vegades el mateix mem. |
+| `fecha TEXT` | SQLite no té tipus de data: guardem el text ISO 8601, com `2026-12-07T18:30:00.000`. |
 
 SQLite no té tipus booleà: si el necessites, usa `INTEGER` amb 0 i 1.
 
 ## Dades inicials amb un lot
 
-Per a carregar els usuaris i els tallers d’exemple, reutilitzem el servici en memòria amb `espera: Duration.zero`: les dades fictícies continuen escrites en un únic lloc.
+Per a carregar els usuaris i les plantilles d’exemple, reutilitzem el servici en memòria amb `espera: Duration.zero`: les dades fictícies continuen escrites en un únic lloc.
 
 En lloc d’executar cada `insert` per separat, usem un **lot** (`batch`): acumula les operacions i les executa totes juntes amb `commit`. És més ràpid i, com que estem dins d’`onCreate`, o s’inserixen totes o cap. `noResult: true` indica que no necessitem els identificadors generats.
 

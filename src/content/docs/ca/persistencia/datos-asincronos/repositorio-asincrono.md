@@ -10,15 +10,15 @@ Comencem per les capes de dades: primer el contracte, que descriu el que l’apl
 
 El contracte és el primer que canvia, perquè descriu el que l’aplicació pot demanar. En convertir-lo en asíncron, qualsevol implementació (en memòria, en disc o remota) podrà complir-lo.
 
-`lib/domain/repositories/inscripciones_repository.dart`
+`lib/domain/repositories/memes_repository.dart`
 
 ```dart
-import '../models/usuario_inscripcion.dart';
-import '../models/taller.dart';
+import '../models/plantilla.dart';
+import '../models/usuario.dart';
 
-abstract class InscripcionesRepository {
-  Future<List<Taller>> obtenerTalleres();
-  Future<UsuarioInscripcion?> buscarUsuario(String nombre, String correo);
+abstract class MemesRepository {
+  Future<List<Plantilla>> obtenerPlantillas();
+  Future<Usuario?> buscarUsuario(String apodo, String correo);
 }
 ```
 
@@ -28,89 +28,74 @@ Tan prompte com guardes el fitxer, l’analitzador marcarà errors en la impleme
 
 Mentre la font continue en memòria, afegirem una espera artificial amb `Future.delayed`. Així veurem en pantalla com es comporta l’aplicació quan les dades tarden, sense necessitar encara un servidor.
 
-`lib/data/services/inscripciones_local_service.dart` (canvien les capçaleres dels mètodes; les dades són les mateixes)
+`lib/data/services/memes_local_service.dart` (canvien el constructor i les capçaleres dels mètodes; les dades són les mateixes)
 
 ```dart
-class InscripcionesLocalService {
-  const InscripcionesLocalService({
+class MemesLocalService {
+  const MemesLocalService({
     this.espera = const Duration(milliseconds: 800),
   });
 
   /// Tiempo que simula una lectura lenta. Pon `Duration.zero` en las pruebas.
   final Duration espera;
 
-  Future<List<UsuarioInscripcionDto>> leerUsuarios() async {
+  Future<List<UsuarioDto>> leerUsuarios() async {
     await Future.delayed(espera);
     return const [
-      // ... las mismas fichas de antes
+      // ... los mismos tres usuarios de antes
     ];
   }
 
-  Future<List<TallerDto>> leerTalleres() async {
+  Future<List<PlantillaDto>> leerPlantillas() async {
     await Future.delayed(espera);
     return const [
-      TallerDto(codigo: 10, etiqueta: 'Fotografía'),
-      TallerDto(codigo: 20, etiqueta: 'Cerámica'),
-      TallerDto(codigo: 30, etiqueta: 'Huerto urbano'),
+      // ... las mismas ocho plantillas de antes
     ];
   }
 }
 ```
 
-Un mètode marcat amb `async` sempre torna un `Future`, encara que dins escrivim `return` amb una llista normal.
+Un mètode marcat amb `async` sempre torna un `Future`, encara que dins escriguem `return` amb una llista normal.
 
 ## El repositori espera el servici
 
-Abans, el repositori transformava les dades en el seu constructor. Un constructor no pot usar `await`, així que la transformació passa als mètodes. Cada mètode espera el servici i convertix els DTO en models de domini, igual que abans.
+Cada mètode del repositori espera el servici amb `await` i després convertix els DTO en models de domini, igual que abans.
 
-`lib/data/repositories/inscripciones_local_repository.dart`
+`lib/data/repositories/memes_local_repository.dart` (els mètodes `_aPlantilla` i `_aUsuario` no canvien)
 
 ```dart
-import '../../domain/models/usuario_inscripcion.dart';
-import '../../domain/models/taller.dart';
-import '../../domain/repositories/inscripciones_repository.dart';
-import '../services/inscripciones_local_service.dart';
+class MemesLocalRepository implements MemesRepository {
+  const MemesLocalRepository(this._servicio);
 
-class InscripcionesLocalRepository implements InscripcionesRepository {
-  const InscripcionesLocalRepository(this._servicio);
-
-  final InscripcionesLocalService _servicio;
+  final MemesLocalService _servicio;
 
   @override
-  Future<List<Taller>> obtenerTalleres() async {
-    final dtos = await _servicio.leerTalleres();
-    return List.unmodifiable(
-      dtos.map((dto) => Taller(id: dto.codigo.toString(), titulo: dto.etiqueta)),
-    );
+  Future<List<Plantilla>> obtenerPlantillas() async {
+    final dtos = await _servicio.leerPlantillas();
+    return List.unmodifiable(dtos.map(_aPlantilla));
   }
 
   @override
-  Future<UsuarioInscripcion?> buscarUsuario(String nombre, String correo) async {
-    final nombreBuscado = nombre.trim().toLowerCase();
+  Future<Usuario?> buscarUsuario(String apodo, String correo) async {
+    final apodoBuscado = apodo.trim().toLowerCase();
     final correoBuscado = correo.trim().toLowerCase();
     final dtos = await _servicio.leerUsuarios();
     for (final dto in dtos) {
-      if (dto.nombrePila.toLowerCase() == nombreBuscado &&
-          dto.email.toLowerCase() == correoBuscado) {
-        return UsuarioInscripcion(
-          id: dto.codigo.toString(),
-          nombre: dto.nombrePila,
-          apellidos: dto.apellidos,
-          correo: dto.email,
-          telefono: dto.telefono,
-          localidad: dto.poblacion,
-        );
+      if (dto.alias == apodoBuscado && dto.email.toLowerCase() == correoBuscado) {
+        return _aUsuario(dto);
       }
     }
     return null;
   }
+
+  // ... _aPlantilla y _aUsuario como antes
 }
 ```
 
-Fixa’t que la cerca i la conversió són les mateixes que abans. Només ha canviat **quan** es fan: quan arriben les dades, no en crear el repositori.
+Fixa’t que la cerca i la conversió són les mateixes que abans. Només ha canviat **quan** es fan: quan arriben les dades.
 
 :::caution[L’aplicació encara no compila]
-Els ViewModels continuen tractant `obtenerTalleres()` com si tornara una llista, així que l’analitzador hi marcarà errors. Els resolem en la pàgina següent.
+Els ViewModels continuen tractant `obtenerPlantillas()` com si tornara una llista, així que l’analitzador marcarà errors en ells. Els resolem en la pàgina següent.
 :::
 
 Continua amb [ViewModels que carreguen dades](../viewmodels-que-cargan/).

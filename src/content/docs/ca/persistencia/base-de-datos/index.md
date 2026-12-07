@@ -5,34 +5,36 @@ sidebar:
   order: 1
 ---
 
-Les preferències servixen per a valors solts. Però quan les dades són **registres relacionats**, com les inscripcions de cada usuari a cada taller, necessitem poder consultar-los, filtrar-los, ordenar-los i relacionar-los entre si. Per a això usem una **base de dades**.
+Les preferències servixen per a valors solts. Però quan les dades són **registres relacionats**, com els mems que cada usuari crea a partir de cada plantilla, necessitem poder consultar-les, filtrar-les, ordenar-les i relacionar-les entre si. Per a això usem una **base de dades**.
 
 Ja coneixes les bases de dades relacionals de primer curs: taules, files, claus primàries, claus alienes i SQL. En Flutter usarem **SQLite**, una base de dades relacional completa que es guarda en un únic fitxer dins del dispositiu, sense servidor. Hi accedirem amb el paquet **`sqflite`**.
 
-Seguint amb les comparacions: si les preferències eren notes adhesives, la base de dades és l’**arxivador de la secretaria**: cada fitxa està en la seua carpeta, cada carpeta té el seu índex i podem buscar «totes les inscripcions d’Ana» sense revisar-les una per una.
+Seguint amb les comparacions: si les preferències eren notes adhesives, la base de dades és l’**arxivador de la secretaria**: cada fitxa està en la seua carpeta, cada carpeta té el seu índex i podem buscar «tots els mems d’Ana» sense revisar-los un per un.
 
 ## Què guardarem
 
-Fins ara, els usuaris i els tallers eixien d’un servici en memòria, i el catàleg no guardava cap inscripció. En acabar este apartat:
+Fins ara, els usuaris i les plantilles eixien d’un servici en memòria, i MemeLab no guardava cap mem. En acabar este apartat:
 
-- Els **usuaris** i els **tallers** estaran en taules de la base de dades, carregats des de les dades d’exemple la primera vegada que s’obri l’aplicació.
-- **Mi cuenta protegida** permetrà inscriure’s en el taller triat en iniciar sessió, mostrarà les **inscripcions** de l’usuari i permetrà cancel·lar-les.
+- Els **usuaris** i les **plantilles** estaran en taules de la base de dades, carregats des de les dades d’exemple la primera vegada que s’obri l’aplicació.
+- L’editor tindrà el botó **Guardar en Mis memes**, i la pestanya **Mis memes** mostrarà els **mems** de l’usuari i permetrà esborrar-los.
 - Tot es conservarà en tancar l’aplicació.
 
 L’esquema té tres taules:
 
 ```text
-usuarios                   inscripciones                     talleres
-─────────────              ─────────────────────             ─────────
-id        PK  ◄──────────  usuario_id   FK                   id      PK
-nombre                     taller_id    FK  ──────────────►  titulo
-apellidos                  id           PK (autoincrement)
-correo    UNIQUE           fecha
-telefono                   UNIQUE (usuario_id, taller_id)
-localidad
+usuarios               memes                                   plantillas
+──────────             ────────────────────────                ───────────
+id      PK  ◄────────  usuario_id      FK                      id          PK
+apodo   UNIQUE         plantilla_id    FK  ──────────────────► nombre
+nombre                 id              PK (autoincremento)     imagen_url
+correo  UNIQUE         texto_superior
+                       texto_inferior
+                       fecha
+                       UNIQUE (usuario_id, plantilla_id,
+                               texto_superior, texto_inferior)
 ```
 
-Un usuari pot inscriure’s en diversos tallers i un taller pot tindre diversos usuaris: `inscripciones` és la taula que relaciona les dos. La restricció `UNIQUE (usuario_id, taller_id)` impedix que un usuari s’inscriga dos vegades en el mateix taller.
+Un usuari pot crear molts mems i una plantilla es pot usar en molts mems: `memes` relaciona les dos taules i guarda, a més, els textos i la data de cada creació. La restricció `UNIQUE` impedix que un usuari guarde dos vegades exactament el mateix mem.
 
 ## Instal·lació
 
@@ -48,23 +50,24 @@ flutter pub add sqflite path
 - **`path`** unix carpetes i noms de fitxer de manera correcta en cada sistema operatiu.
 
 :::note[Plataformes]
-`sqflite` funciona en Android, iOS i macOS. En web, Windows o Linux necessita paquets addicionals. Per això en esta secció executem el catàleg en un emulador o en un dispositiu.
+`sqflite` funciona en Android, iOS i macOS. En web, Windows o Linux necessita paquets addicionals. Per això en esta secció executem MemeLab en un emulador o en un dispositiu.
 :::
 
 Fitxers d’este apartat:
 
 ```text
 lib/
-  main.dart                                            ← usa el repositori SQLite
-  data/services/base_datos_service.dart                ← nou: obertura, esquema i dades inicials
-  data/services/inscripciones_sqlite_service.dart      ← nou: consultes
-  data/repositories/inscripciones_sqlite_repository.dart ← nou
-  data/repositories/inscripciones_local_repository.dart  ← mètodes d’inscripció en memòria
-  domain/models/inscripcion.dart                       ← nou
-  domain/repositories/inscripciones_repository.dart    ← mètodes d’inscripció
-  ui/navegacion_avanzada/view_models/mis_inscripciones_viewmodel.dart ← nou
-  ui/navegacion_avanzada/ui/cuenta_pantalla.dart
-  ui/core/app_router.dart                              ← la ruta del compte passa el repositori
+  main.dart                                          ← usa el repositori SQLite
+  data/services/base_datos_service.dart              ← nou: obertura, esquema i dades inicials
+  data/services/memes_sqlite_service.dart            ← nou: consultes
+  data/repositories/memes_sqlite_repository.dart     ← nou
+  data/repositories/memes_local_repository.dart      ← mètodes de mems en memòria
+  domain/models/meme.dart                            ← nou
+  domain/repositories/memes_repository.dart          ← mètodes de mems
+  ui/core/view_models/coleccion_viewmodel.dart       ← nou
+  ui/plantillas/ui/detalle_plantilla_pantalla.dart   ← botó Guardar en Mis memes
+  ui/mis_memes/ui/mis_memes_pantalla.dart            ← llista de mems
+  ui/core/app_router.dart                            ← passa la col·lecció a les pantalles
 ```
 
 ## Com treballarem
@@ -72,7 +75,7 @@ lib/
 1. **[Obrir la base de dades i crear les taules](./abrir-y-crear/).** On es guarda el fitxer, com es crea l’esquema i com es carreguen les dades inicials.
 2. **[Consultar i modificar dades](./consultas/).** Inserir, consultar, unir taules i esborrar, sempre amb paràmetres.
 3. **[El repositori sobre la base de dades](./repositorio-sqlite/).** Convertir files en models de domini i substituir el repositori en memòria.
-4. **[Mostrar les inscripcions](./mis-inscripciones/).** Un ViewModel i una pantalla que inscriuen, llisten i cancel·len.
+4. **[Guardar i mostrar els teus mems](./mis-memes/).** Un ViewModel compartit per l’editor i Mis memes, que guarda, llista i esborra.
 5. **[Versions i migracions](./migraciones/).** Canviar l’esquema sense perdre les dades de qui ja té l’aplicació.
 6. **[Errors habituals i comprovacions](./comprobaciones/).**
 

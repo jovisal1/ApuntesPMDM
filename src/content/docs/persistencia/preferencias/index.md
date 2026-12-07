@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-Hay datos pequeños que conviene recordar aunque no tengan nada que ver con los registros de la aplicación: si el usuario quiere ver consejos, qué buscó la última vez o qué tema prefiere. Son **preferencias**: valores sueltos, sin relaciones entre ellos, que se guardan con un nombre y se recuperan por ese nombre.
+Hay datos pequeños que conviene recordar aunque no tengan nada que ver con los registros de la aplicación: si el usuario quiere el texto de sus memes en mayúsculas, qué buscó la última vez o qué tema prefiere. Son **preferencias**: valores sueltos, sin relaciones entre ellos, que se guardan con un nombre y se recuperan por ese nombre.
 
-Piensa en las notas adhesivas del monitor: cada una tiene una etiqueta y un valor corto («impresora: planta 2»). Son perfectas para eso, pero nadie guardaría ahí la lista de alumnos de un curso.
+Piensa en las notas adhesivas del monitor: cada una tiene una etiqueta y un valor corto («impresora: planta 2»). Son perfectas para eso, pero nadie guardaría ahí la colección de memes de toda la clase.
 
 ## Qué guarda `shared_preferences`
 
@@ -15,15 +15,15 @@ El paquete **`shared_preferences`** guarda pares **clave-valor** en el almacenam
 
 | Tipo | Ejemplo |
 | --- | --- |
-| `bool` | `mostrar_consejos` → `true` |
+| `bool` | `texto_mayusculas` → `true` |
 | `int` | `veces_abierta` → `3` |
 | `double` | `tamano_texto` → `1.2` |
-| `String` | `ultima_busqueda_talleres` → `cer` |
-| `List<String>` | `talleres_recientes` → `['20', '10']` |
+| `String` | `ultima_busqueda_plantillas` → `fry` |
+| `List<String>` | `plantillas_recientes` → `['7', '1']` |
 
 | Guárdalo en preferencias | No lo guardes en preferencias |
 | --- | --- |
-| Ajustes de la interfaz: tema, consejos, idioma | Identificadores de sesión, tokens o contraseñas |
+| Ajustes de la interfaz: tema, mayúsculas, idioma | Identificadores de sesión, tokens o contraseñas |
 | Último filtro u orden elegido | Datos personales completos de un usuario |
 | Indicadores sencillos, como «ya ha visto la bienvenida» | Listas de registros que se consultan o relacionan |
 
@@ -50,11 +50,11 @@ En código antiguo verás también `SharedPreferences.getInstance()`. Es la form
 
 ## El ejemplo de este apartado
 
-Haremos que el catálogo recuerde tres cosas al cerrarlo y volver a abrirlo:
+Haremos que MemeLab recuerde tres cosas al cerrarlo y volver a abrirlo:
 
-- El interruptor **Mostrar consejos** de la pantalla Ayuda.
-- La última búsqueda hecha en **Talleres con go_router**.
-- El tema claro, oscuro o el del sistema, elegido también en Ayuda.
+- El interruptor **Texto en mayúsculas** de Ajustes, que además decidirá cómo escribe el editor.
+- La última búsqueda hecha en **Plantillas**.
+- El tema claro, oscuro o el del sistema, elegido también en Ajustes.
 
 Archivos de este apartado:
 
@@ -65,19 +65,20 @@ lib/
   data/repositories/ajustes_preferencias_repository.dart ← nuevo
   domain/repositories/ajustes_repository.dart            ← nuevo
   ui/core/app_router.dart                                ← pasa los ajustes a las pantallas
-  ui/navegacion_avanzada/view_models/ayuda_viewmodel.dart ← nuevo
-  ui/navegacion_avanzada/ui/ayuda_pantalla.dart
-  ui/core/ruta_talleres.dart                             ← pasa los ajustes al listado
-  ui/navegacion_avanzada/ui/talleres_pantalla.dart
+  ui/ajustes/view_models/ajustes_viewmodel.dart          ← nuevo
+  ui/ajustes/ui/ajustes_pantalla.dart
+  ui/plantillas/view_models/detalle_plantilla_viewmodel.dart ← lee el ajuste
+  ui/plantillas/ui/detalle_plantilla_pantalla.dart
+  ui/plantillas/ui/plantillas_pantalla.dart              ← guarda y recupera la búsqueda
   domain/models/modo_tema.dart                           ← nuevo
   ui/core/view_models/tema_viewmodel.dart                ← nuevo
-  ui/core/aplicacion_catalogo.dart                       ← nuevo
+  ui/core/aplicacion_memelab.dart                        ← nuevo
 ```
 
 ## Cómo vamos a trabajar
 
-1. **[Recordar un ajuste](./ajustes/).** Servicio, contrato y repositorio de ajustes, y una pantalla de Ayuda que recuerda su interruptor.
-2. **[Recordar el último filtro](./ultimo-filtro/).** El listado de talleres guarda la búsqueda y la recupera al abrirse sin filtro.
+1. **[Recordar un ajuste](./ajustes/).** Servicio, contrato y repositorio de ajustes, una pantalla de Ajustes que recuerda su interruptor y un editor que lo respeta.
+2. **[Recordar el último filtro](./ultimo-filtro/).** El listado de plantillas guarda la búsqueda y la recupera al abrirse sin filtro.
 3. **[Recordar el tema](./tema/).** Un ajuste que usa toda la aplicación y que se lee antes de dibujar la primera pantalla.
 
 Empieza por [Recordar un ajuste](./ajustes/).

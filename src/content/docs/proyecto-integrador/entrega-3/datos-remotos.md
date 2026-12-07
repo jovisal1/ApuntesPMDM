@@ -61,7 +61,7 @@ El servidor usa `http`, no `https`. El paquete `http` funciona así sin cambios;
 
 - Los **servicios remotos** (espacios, usuarios y reservas) hacen las peticiones con el paquete `http`. Son las únicas clases que conocen la dirección del servidor.
 - Los **DTO** tienen un constructor `fromJson` que comprueba los campos que necesitas ([Consultar datos](../../../persistencia/datos-remotos/consultar/)) y, los que se envían, un método `toJson` ([Enviar datos](../../../persistencia/datos-remotos/enviar/)).
-- Los **repositorios remotos** ([Mostrar y publicar valoraciones](../../../persistencia/datos-remotos/valoraciones/)) convierten los DTO en los modelos de dominio que ya usas (`Espacio`, `Usuario`, `Reserva`, `ServicioContratado`…) y cumplen sus contratos.
+- Los **repositorios remotos** ([El muro de la clase](../../../persistencia/datos-remotos/muro/)) convierten los DTO en los modelos de dominio que ya usas (`Espacio`, `Usuario`, `Reserva`, `ServicioContratado`…) y cumplen sus contratos.
 - Para mostrar una reserva, el repositorio de reservas obtiene su espacio a través del repositorio de espacios, igual que en la Entrega 1 resolvía las relaciones.
 - Las pantallas y los ViewModels no importan `http` ni conocen la dirección del servidor.
 

@@ -4,19 +4,14 @@ sidebar:
   order: 2
 ---
 
-Para restaurar la sesión necesitamos guardar lo mínimo que permita reconstruirla: el identificador del usuario, el identificador del taller elegido y si pidió recordatorio. No guardamos la ficha completa: el nombre, el teléfono o la localidad se volverán a consultar en el repositorio.
+Para restaurar la sesión necesitamos guardar lo mínimo que permita reconstruirla: el **identificador del usuario**. No guardamos la ficha completa: el apodo, el nombre o el correo se volverán a consultar en el repositorio.
 
-## Los datos que se guardan
-
-Agrupamos los tres valores en un **registro** (*record*) de Dart. Un registro es un grupo de valores con nombre, sin necesidad de crear una clase, y es suficiente para pasar estos datos del servicio al repositorio.
+## El servicio de la sesión guardada
 
 `lib/data/services/sesion_guardada_service.dart`
 
 ```dart
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
-/// Lo mínimo para reconstruir una sesión.
-typedef SesionGuardada = ({String usuarioId, String tallerId, bool recordatorio});
 
 class SesionGuardadaService {
   SesionGuardadaService({FlutterSecureStorage? almacen})
@@ -25,39 +20,25 @@ class SesionGuardadaService {
   final FlutterSecureStorage _almacen;
 
   static const _claveUsuario = 'sesion_usuario_id';
-  static const _claveTaller = 'sesion_taller_id';
-  static const _claveRecordatorio = 'sesion_recordatorio';
 
-  Future<void> guardar(SesionGuardada sesion) async {
-    await _almacen.write(key: _claveUsuario, value: sesion.usuarioId);
-    await _almacen.write(key: _claveTaller, value: sesion.tallerId);
-    await _almacen.write(key: _claveRecordatorio, value: sesion.recordatorio.toString());
-  }
+  Future<void> guardar(String usuarioId) =>
+      _almacen.write(key: _claveUsuario, value: usuarioId);
 
-  Future<SesionGuardada?> leer() async {
-    final usuarioId = await _almacen.read(key: _claveUsuario);
-    final tallerId = await _almacen.read(key: _claveTaller);
-    if (usuarioId == null || tallerId == null) return null;
-    final recordatorio = await _almacen.read(key: _claveRecordatorio);
-    return (usuarioId: usuarioId, tallerId: tallerId, recordatorio: recordatorio == 'true');
-  }
+  /// Devuelve el identificador guardado o `null` si no hay sesión.
+  Future<String?> leer() => _almacen.read(key: _claveUsuario);
 
-  Future<void> borrar() async {
-    await _almacen.delete(key: _claveUsuario);
-    await _almacen.delete(key: _claveTaller);
-    await _almacen.delete(key: _claveRecordatorio);
-  }
+  Future<void> borrar() => _almacen.delete(key: _claveUsuario);
 }
 ```
 
 Qué hace cada método:
 
 - **`write(key:, value:)`** guarda un texto con una clave. Si la clave ya existía, sustituye su valor.
-- **`read(key:)`** devuelve el texto guardado o `null` si no existe. Si falta alguno de los identificadores, consideramos que no hay sesión guardada.
-- **`delete(key:)`** borra una clave. Borramos solo las nuestras: `deleteAll()` también borraría lo que otras partes de la aplicación hubieran guardado.
-- **El `bool` se guarda como texto.** El almacenamiento seguro solo admite `String`, así que guardamos `'true'` o `'false'` y lo comparamos al leer.
+- **`read(key:)`** devuelve el texto guardado o `null` si no existe. `null` significa que no hay sesión guardada.
+- **`delete(key:)`** borra una clave. Borramos solo la nuestra: `deleteAll()` también borraría lo que otras partes de la aplicación hubieran guardado.
+- **`const FlutterSecureStorage()`** usa las opciones por defecto de cada plataforma. El constructor del servicio admite otro almacén para poder sustituirlo en las pruebas, como hicimos con las preferencias.
 
-La sintaxis `({String usuarioId, …})` declara el tipo del registro, y `(usuarioId: usuarioId, …)` crea un valor de ese tipo. Sus campos se leen como los de un objeto: `sesion.usuarioId`.
+Si necesitaras guardar varios valores de la sesión, por ejemplo un token y su fecha de caducidad, usarías una clave para cada uno y los leerías juntos en `leer()`. Los valores que no sean texto se convierten: un `bool` se guarda como `'true'` o `'false'` y se compara al leer.
 
 ## Errores habituales
 

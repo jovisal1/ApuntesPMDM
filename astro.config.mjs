@@ -180,6 +180,12 @@ export default defineConfig({
               items: [
                 { slug: "persistencia" },
                 {
+                  label: "El proyecto MemeLab",
+                  translations: { ca: "El projecte MemeLab" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "persistencia/memelab" } }],
+                },
+                {
                   label: "De memoria a almacenamiento",
                   translations: { ca: "De la memòria a l’emmagatzematge" },
                   collapsed: true,

@@ -61,7 +61,7 @@ El servidor usa `http`, no `https`. El paquet `http` funciona així sense canvis
 
 - Els **servicis remots** (espais, usuaris i reserves) fan les peticions amb el paquet `http`. Són les úniques classes que coneixen l’adreça del servidor.
 - Els **DTO** tenen un constructor `fromJson` que comprova els camps que necessites ([Consultar dades](../../../persistencia/datos-remotos/consultar/)) i, els que s’envien, un mètode `toJson` ([Enviar dades](../../../persistencia/datos-remotos/enviar/)).
-- Els **repositoris remots** ([Mostrar i publicar valoracions](../../../persistencia/datos-remotos/valoraciones/)) convertixen els DTO en els models de domini que ja uses (`Espacio`, `Usuario`, `Reserva`, `ServicioContratado`…) i complixen els seus contractes.
+- Els **repositoris remots** ([El mur de la classe](../../../persistencia/datos-remotos/muro/)) convertixen els DTO en els models de domini que ja uses (`Espacio`, `Usuario`, `Reserva`, `ServicioContratado`…) i complixen els seus contractes.
 - Per a mostrar una reserva, el repositori de reserves obté el seu espai a través del repositori d’espais, igual que en l’Entrega 1 resolia les relacions.
 - Les pantalles i els ViewModels no importen `http` ni coneixen l’adreça del servidor.
 

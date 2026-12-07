@@ -7,7 +7,7 @@ sidebar:
 
 Algunos datos no deben quedar a la vista de cualquiera que acceda a los archivos del dispositivo o a una copia de seguridad: el identificador de una sesión, un token de acceso a un servidor o una clave de una API. Son **datos sensibles**, y no se guardan en preferencias.
 
-Siguiendo con la comparación anterior: las preferencias son notas adhesivas en el monitor; los datos sensibles van en una **caja fuerte**. Se guarda poco y se abre solo cuando hace falta, pero quien se lleve el ordenador no puede leer lo que hay dentro.
+Siguiendo con la comparación anterior: las preferencias son notas adhesivas en el monitor; los datos sensibles van en una **caja fuerte**. Se guarda poco y se abre solo cuando hace falta, pero quien se lleve el teléfono no puede leer lo que hay dentro.
 
 ## Por qué no usar preferencias
 
@@ -32,7 +32,7 @@ Su uso es parecido al de las preferencias: claves de texto y valores de texto. S
 | Claves que la aplicación necesita para un servicio | Información que no necesitas para que la aplicación funcione |
 
 :::caution[Guardar no es autenticar]
-Recordar el identificador de un usuario permite **restaurar** su sesión, pero no demuestra quién es. En nuestro catálogo el acceso es de demostración, con nombre y correo. En una aplicación real, el servidor comprobaría las credenciales y devolvería un token, y ese token es lo que se guardaría aquí.
+Recordar el identificador de un usuario permite **restaurar** su sesión, pero no demuestra quién es. En MemeLab el acceso es de demostración, con apodo y correo. En una aplicación real, el servidor comprobaría las credenciales y devolvería un token, y ese token es lo que se guardaría aquí.
 :::
 
 ## Instalación
@@ -45,11 +45,11 @@ flutter pub add flutter_secure_storage
 Este paquete incluye código nativo de Android e iOS. Después de instalarlo, detén la aplicación y vuelve a ejecutar `flutter run`: ni hot reload ni hot restart cargan ese código, y la primera llamada fallaría con `MissingPluginException`.
 :::
 
-Si al compilar para Android aparece un error que indica que el `minSdkVersion` es demasiado bajo, súbelo en `android/app/build.gradle` (o `build.gradle.kts`) al valor que indique el mensaje.
+Si al compilar para Android aparece un error que indica que el `minSdkVersion` es demasiado bajo, súbelo en `android/app/build.gradle.kts` (o `build.gradle`) al valor que indique el mensaje.
 
 ## El ejemplo de este apartado
 
-Haremos que **Mi cuenta protegida** recuerde la sesión: si el usuario inicia sesión y cierra la aplicación, al volver a abrirla seguirá dentro hasta que pulse **Cerrar sesión**.
+Haremos que **Mis memes** recuerde la sesión: si el usuario entra y cierra la aplicación, al volver a abrirla seguirá dentro hasta que pulse **Cerrar sesión**.
 
 Archivos de este apartado:
 
@@ -59,8 +59,8 @@ lib/
   data/services/sesion_guardada_service.dart         ← nuevo
   data/repositories/sesion_segura_repository.dart    ← nuevo
   domain/repositories/sesion_repository.dart         ← nuevo
-  domain/repositories/inscripciones_repository.dart  ← buscarUsuarioPorId
-  data/repositories/inscripciones_local_repository.dart
+  domain/repositories/memes_repository.dart          ← buscarUsuarioPorId
+  data/repositories/memes_local_repository.dart
   ui/core/view_models/sesion_viewmodel.dart
   ui/core/redireccion_sesion.dart                    ← espera a la sesión
   ui/core/ui/cargando_pantalla.dart                  ← nuevo
@@ -69,7 +69,7 @@ lib/
 
 ## Cómo vamos a trabajar
 
-1. **[Guardar en el almacenamiento seguro](./almacenamiento-seguro/).** Un servicio que escribe, lee y borra los datos de la sesión.
+1. **[Guardar en el almacenamiento seguro](./almacenamiento-seguro/).** Un servicio que escribe, lee y borra el identificador de la sesión.
 2. **[Recordar la sesión](./recordar-la-sesion/).** Un repositorio que reconstruye la sesión y un `SesionViewModel` que la restaura al arrancar.
 3. **[Una pantalla de carga al arrancar](./pantalla-de-carga/).** La aplicación arranca enseguida y el router espera a saber si hay sesión.
 

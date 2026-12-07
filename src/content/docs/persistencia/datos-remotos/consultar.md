@@ -4,74 +4,73 @@ sidebar:
   order: 3
 ---
 
-Empezamos por leer: pedir al servidor las valoraciones de un taller y convertirlas en objetos que la aplicación entienda. Lo haremos de abajo arriba, como con la base de datos: primero el modelo del dominio, luego el DTO y por último el servicio que hace la petición.
+Empezamos por leer: pedir al servidor las publicaciones del muro y convertirlas en objetos que la aplicación entienda. Lo haremos de abajo arriba, como con la base de datos: primero el modelo del dominio, luego el DTO y por último el servicio que hace la petición.
 
 ## El modelo del dominio
 
-`lib/domain/models/valoracion.dart`
+`lib/domain/models/publicacion.dart`
 
 ```dart
-class Valoracion {
-  const Valoracion({
+class Publicacion {
+  const Publicacion({
     required this.id,
-    required this.tallerId,
     required this.autor,
-    required this.puntuacion,
-    required this.comentario,
+    required this.imagenUrl,
+    required this.textoSuperior,
+    required this.textoInferior,
     required this.fecha,
   });
 
   final String id;
-  final String tallerId;
   final String autor;
-
-  /// De 1 a 5.
-  final int puntuacion;
-  final String comentario;
+  final String imagenUrl;
+  final String textoSuperior;
+  final String textoInferior;
   final DateTime fecha;
 }
 ```
 
-Es la valoración tal como la usan las pantallas: con la fecha como `DateTime`, no como texto.
+Es la publicación tal como la usan las pantallas: con la fecha como `DateTime`, no como texto. El `autor` es el apodo de quien la publicó.
 
 ## El DTO: del JSON a Dart
 
-El servidor envía cada valoración como un objeto JSON. El **DTO** (objeto de transferencia de datos) representa exactamente ese formato, y su constructor `fromJson` lo convierte en un objeto Dart.
+El servidor envía cada publicación como un objeto JSON. El **DTO** (objeto de transferencia de datos) representa exactamente ese formato, y su constructor `fromJson` lo convierte en un objeto Dart.
 
-`lib/data/models/valoracion_dto.dart`
+`lib/data/models/publicacion_dto.dart`
 
 ```dart
-class ValoracionDto {
-  const ValoracionDto({
+class PublicacionDto {
+  const PublicacionDto({
     required this.id,
-    required this.tallerId,
     required this.autor,
-    required this.puntuacion,
-    required this.comentario,
+    required this.imagenUrl,
+    required this.textoSuperior,
+    required this.textoInferior,
     required this.fecha,
   });
 
   final String id;
-  final String tallerId;
   final String autor;
-  final int puntuacion;
-  final String comentario;
+  final String imagenUrl;
+  final String textoSuperior;
+  final String textoInferior;
 
   /// Fecha en formato ISO 8601, tal como llega en el JSON.
   final String fecha;
 
-  factory ValoracionDto.fromJson(Map<String, dynamic> json) => ValoracionDto(
+  factory PublicacionDto.fromJson(Map<String, dynamic> json) => PublicacionDto(
     id: json['id'] as String,
-    tallerId: json['tallerId'] as String,
     autor: json['autor'] as String,
-    puntuacion: json['puntuacion'] as int,
-    comentario: json['comentario'] as String,
+    imagenUrl: json['imagenUrl'] as String,
+    textoSuperior: json['textoSuperior'] as String,
+    textoInferior: json['textoInferior'] as String,
     fecha: json['fecha'] as String,
   );
 }
 ```
 
 - **`json['id'] as String`** comprueba el tipo. Si el campo falta (`null`) o tiene otro tipo, lanza un error en ese momento, en lugar de dejar un valor incorrecto que fallaría más tarde en una pantalla. El ViewModel lo convertirá en el estado de error.
+- **Las claves del JSON** (`imagenUrl`, `textoSuperior`…) deben coincidir letra a letra con las de `db.json`.
 - **El DTO no convierte la fecha.** Su trabajo es reflejar el JSON; convertirlo en un modelo del dominio es trabajo del repositorio.
 
 ### Listas dentro del JSON
@@ -89,14 +88,14 @@ Si falta la lista o algún elemento no tiene el formato esperado, el `as` falla 
 
 ## El servicio: la petición `GET`
 
-El servicio es la única clase que sabe que existe un servidor. Recibe el identificador del taller, hace la petición y devuelve DTO.
+El servicio es la única clase que sabe que existe un servidor. Hace la petición y devuelve DTO.
 
-`lib/data/services/valoraciones_remote_service.dart`
+`lib/data/services/muro_remote_service.dart`
 
 ```dart
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../models/valoracion_dto.dart';
+import '../models/publicacion_dto.dart';
 import 'api_config.dart';
 
 /// Error de la API: el servidor ha respondido, pero no lo esperado.
@@ -108,12 +107,11 @@ class ApiException implements Exception {
   String toString() => 'ApiException: $mensaje';
 }
 
-class ValoracionesRemoteService {
-  const ValoracionesRemoteService();
+class MuroRemoteService {
+  const MuroRemoteService();
 
-  Future<List<ValoracionDto>> leerValoraciones(String tallerId) async {
-    final url = Uri.parse('$urlBaseApi/valoraciones')
-        .replace(queryParameters: {'tallerId': tallerId});
+  Future<List<PublicacionDto>> leerPublicaciones() async {
+    final url = Uri.parse('$urlBaseApi/publicaciones');
     final respuesta = await http.get(url).timeout(tiempoLimiteApi);
     if (respuesta.statusCode != 200) {
       throw ApiException('GET $url devolvió ${respuesta.statusCode}');
@@ -121,7 +119,7 @@ class ValoracionesRemoteService {
     final datos = jsonDecode(utf8.decode(respuesta.bodyBytes)) as List<dynamic>;
     return [
       for (final elemento in datos)
-        ValoracionDto.fromJson(elemento as Map<String, dynamic>),
+        PublicacionDto.fromJson(elemento as Map<String, dynamic>),
     ];
   }
 }
@@ -129,10 +127,10 @@ class ValoracionesRemoteService {
 
 Paso a paso:
 
-1. **`Uri.parse(...).replace(queryParameters: ...)`** construye `http://10.0.2.2:3000/valoraciones?tallerId=20`. `queryParameters` codifica los valores por nosotros: si tuvieran espacios o tildes, la dirección seguiría siendo válida.
-2. **`.timeout(tiempoLimiteApi)`** pone el límite de 10 segundos aquí, en el servicio, para todas las peticiones. Los ViewModels no tienen que acordarse de ponerlo. Cuando un repositorio pase a usar un servicio remoto, quita el `.timeout` que pusiste en su ViewModel en [Recarga y tiempo límite](../../datos-asincronos/recarga-y-tiempo-limite/).
+1. **`Uri.parse('$urlBaseApi/publicaciones')`** construye `http://10.0.2.2:3000/publicaciones`. Si necesitaras filtrar, `Uri.parse(...).replace(queryParameters: {'autor': apodo})` añadiría `?autor=…` y codificaría los valores por nosotros: con espacios o tildes, la dirección seguiría siendo válida.
+2. **`.timeout(tiempoLimiteApi)`** pone el límite de 10 segundos aquí, en el servicio, para todas las peticiones. Los ViewModels no tienen que acordarse de ponerlo.
 3. **`statusCode != 200`**: el servidor ha respondido, pero no con los datos. Lanzamos nuestra propia excepción con la petición y el código, que aparecerán en la consola.
-4. **`utf8.decode(respuesta.bodyBytes)`** convierte los bytes de la respuesta en texto como UTF-8. Con `respuesta.body`, `http` usa la codificación que indique el servidor, y si no indica ninguna, las tildes y la `ñ` saldrían mal.
+4. **`utf8.decode(respuesta.bodyBytes)`** convierte los bytes de la respuesta en texto como UTF-8. Con `respuesta.body`, `http` usa la codificación que indique el servidor, y si no indica ninguna, las tildes y la `ñ` de los memes saldrían mal.
 5. **`jsonDecode(...) as List<dynamic>`** convierte el texto en una lista. Si el servidor no devuelve una lista, el `as` falla y también acaba en el estado de error.
 
 ## Qué puede fallar
@@ -141,7 +139,7 @@ Además del caso correcto, una petición puede fallar de cuatro formas. El servi
 
 | Qué ocurre | Cómo llega | Ejemplo |
 | --- | --- | --- |
-| Todo va bien | `200` y una lista de valoraciones | La lista, aunque esté vacía. |
+| Todo va bien | `200` y una lista de publicaciones | La lista, aunque esté vacía. |
 | El servidor responde otra cosa | `ApiException` | `500` por un error del servidor, o `404` porque la dirección está mal escrita. |
 | No hay respuesta | `ClientException`, del paquete `http` | El servidor está parado o la dirección base es incorrecta. |
 | La respuesta tarda | `TimeoutException` | El servidor no contesta en 10 segundos. |
@@ -153,17 +151,17 @@ Para el usuario, todos los fallos son el mismo estado de error con **Reintentar*
 
 Al pedir **un** elemento por su identificador, el `404` es una respuesta normal: significa «no existe», igual que una consulta de SQLite que no encuentra filas. En ese caso el servicio devuelve `null` en lugar de lanzar una excepción:
 
-`lib/data/services/valoraciones_remote_service.dart` (método opcional; en el catálogo no lo usaremos)
+`lib/data/services/muro_remote_service.dart` (método opcional; en MemeLab no lo usaremos)
 
 ```dart
-  Future<ValoracionDto?> leerValoracion(String id) async {
-    final url = Uri.parse('$urlBaseApi/valoraciones/$id');
+  Future<PublicacionDto?> leerPublicacion(String id) async {
+    final url = Uri.parse('$urlBaseApi/publicaciones/$id');
     final respuesta = await http.get(url).timeout(tiempoLimiteApi);
     if (respuesta.statusCode == 404) return null; // no existe
     if (respuesta.statusCode != 200) {
       throw ApiException('GET $url devolvió ${respuesta.statusCode}');
     }
-    return ValoracionDto.fromJson(
+    return PublicacionDto.fromJson(
       jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map<String, dynamic>,
     );
   }

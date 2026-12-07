@@ -13,10 +13,10 @@ Lo primero es un servicio que abra la base de datos. La primera vez que se ejecu
 ```dart
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
-import 'inscripciones_local_service.dart';
+import 'memes_local_service.dart';
 
 class BaseDatosService {
-  BaseDatosService({this.nombreArchivo = 'catalogo.db'});
+  BaseDatosService({this.nombreArchivo = 'memelab.db'});
 
   final String nombreArchivo;
   static const version = 1;
@@ -40,46 +40,49 @@ class BaseDatosService {
     await db.execute('''
       CREATE TABLE usuarios (
         id INTEGER PRIMARY KEY,
+        apodo TEXT NOT NULL UNIQUE,
         nombre TEXT NOT NULL,
-        apellidos TEXT NOT NULL,
-        correo TEXT NOT NULL UNIQUE,
-        telefono TEXT NOT NULL,
-        localidad TEXT NOT NULL
+        correo TEXT NOT NULL UNIQUE
       )
     ''');
     await db.execute('''
-      CREATE TABLE talleres (
+      CREATE TABLE plantillas (
         id INTEGER PRIMARY KEY,
-        titulo TEXT NOT NULL
+        nombre TEXT NOT NULL,
+        imagen_url TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE inscripciones (
+      CREATE TABLE memes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-        taller_id INTEGER NOT NULL REFERENCES talleres(id),
+        plantilla_id INTEGER NOT NULL REFERENCES plantillas(id),
+        texto_superior TEXT NOT NULL,
+        texto_inferior TEXT NOT NULL,
         fecha TEXT NOT NULL,
-        UNIQUE (usuario_id, taller_id)
+        UNIQUE (usuario_id, plantilla_id, texto_superior, texto_inferior)
       )
     ''');
     await _insertarDatosIniciales(db);
   }
 
   Future<void> _insertarDatosIniciales(Database db) async {
-    const origen = InscripcionesLocalService(espera: Duration.zero);
+    const origen = MemesLocalService(espera: Duration.zero);
     final lote = db.batch();
     for (final u in await origen.leerUsuarios()) {
       lote.insert('usuarios', {
         'id': u.codigo,
-        'nombre': u.nombrePila,
-        'apellidos': u.apellidos,
+        'apodo': u.alias,
+        'nombre': u.nombre,
         'correo': u.email.toLowerCase(),
-        'telefono': u.telefono,
-        'localidad': u.poblacion,
       });
     }
-    for (final t in await origen.leerTalleres()) {
-      lote.insert('talleres', {'id': t.codigo, 'titulo': t.etiqueta});
+    for (final p in await origen.leerPlantillas()) {
+      lote.insert('plantillas', {
+        'id': p.codigo,
+        'nombre': p.titulo,
+        'imagen_url': p.url,
+      });
     }
     await lote.commit(noResult: true);
   }
@@ -117,18 +120,19 @@ Las tres sentencias `CREATE TABLE` son SQL normal. Fíjate en estos detalles:
 
 | Fragmento | Qué consigue |
 | --- | --- |
-| `id INTEGER PRIMARY KEY` | Usuarios y talleres conservan los códigos de los datos de ejemplo (1, 2, 10, 20…). |
-| `PRIMARY KEY AUTOINCREMENT` | Cada inscripción nueva recibe un identificador que no se reutiliza. |
-| `correo TEXT NOT NULL UNIQUE` | No puede haber dos usuarios con el mismo correo. Lo guardamos en minúsculas para comparar sin distinguir mayúsculas. |
-| `REFERENCES usuarios(id) ON DELETE CASCADE` | Si se borra un usuario, se borran sus inscripciones. |
-| `UNIQUE (usuario_id, taller_id)` | Un usuario no puede inscribirse dos veces en el mismo taller. |
-| `fecha TEXT` | SQLite no tiene tipo de fecha: guardamos el texto ISO 8601, como `2026-11-29T18:30:00.000`. |
+| `id INTEGER PRIMARY KEY` | Usuarios y plantillas conservan los códigos de los datos de ejemplo (1, 2, 3…). |
+| `PRIMARY KEY AUTOINCREMENT` | Cada meme nuevo recibe un identificador que no se reutiliza. |
+| `apodo TEXT NOT NULL UNIQUE` y `correo … UNIQUE` | No puede haber dos usuarios con el mismo apodo ni con el mismo correo. Los guardamos en minúsculas para comparar sin distinguir mayúsculas. |
+| `REFERENCES usuarios(id) ON DELETE CASCADE` | Si se borra un usuario, se borran sus memes. |
+| `REFERENCES plantillas(id)` | Un meme siempre usa una plantilla que existe. |
+| `UNIQUE (usuario_id, plantilla_id, texto_superior, texto_inferior)` | Un usuario no puede guardar dos veces el mismo meme. |
+| `fecha TEXT` | SQLite no tiene tipo de fecha: guardamos el texto ISO 8601, como `2026-12-07T18:30:00.000`. |
 
 SQLite no tiene tipo booleano: si lo necesitas, usa `INTEGER` con 0 y 1.
 
 ## Datos iniciales con un lote
 
-Para cargar los usuarios y los talleres de ejemplo, reutilizamos el servicio en memoria con `espera: Duration.zero`: los datos ficticios siguen escritos en un único lugar.
+Para cargar los usuarios y las plantillas de ejemplo, reutilizamos el servicio en memoria con `espera: Duration.zero`: los datos ficticios siguen escritos en un único lugar.
 
 En vez de ejecutar cada `insert` por separado, usamos un **lote** (`batch`): acumula las operaciones y las ejecuta todas juntas con `commit`. Es más rápido y, como estamos dentro de `onCreate`, o se insertan todas o ninguna. `noResult: true` indica que no necesitamos los identificadores generados.
 

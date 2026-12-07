@@ -29,9 +29,9 @@ lib/
   data/services/preferencias_service.dart                ← clave modo_tema
   data/repositories/ajustes_preferencias_repository.dart ← convierte texto ↔ ModoTema
   ui/core/view_models/tema_viewmodel.dart                ← nuevo
-  ui/core/aplicacion_catalogo.dart                       ← nuevo: MaterialApp con los dos temas
-  ui/core/app_router.dart                                ← pasa el tema a Ayuda
-  ui/navegacion_avanzada/ui/ayuda_pantalla.dart          ← selector de tema
+  ui/core/aplicacion_memelab.dart                        ← nuevo: MaterialApp con los dos temas
+  ui/core/app_router.dart                                ← pasa el tema a Ajustes
+  ui/ajustes/ui/ajustes_pantalla.dart                    ← selector de tema
 ```
 
 ## El modelo del dominio
@@ -129,22 +129,22 @@ class TemaViewModel extends ChangeNotifier {
 ```
 
 - **`themeMode`** traduce nuestro `ModoTema` al `ThemeMode` que entiende Flutter. Es el único sitio donde se mezclan los dos.
-- **`cambiar`** avisa primero y guarda después, como el interruptor de consejos: el tema cambia al instante.
+- **`cambiar`** avisa primero y guarda después, como el interruptor de mayúsculas: el tema cambia al instante.
 - Si la lectura falla, seguimos con `ModoTema.sistema`. Un tema no es motivo para que la aplicación no arranque.
 
 ## `MaterialApp` escucha el tema
 
 `MaterialApp.router` tiene que reconstruirse cuando cambia el tema. Lo envolvemos en un `ListenableBuilder` dentro de un widget propio, para que `main` siga siendo corto:
 
-`lib/ui/core/aplicacion_catalogo.dart`
+`lib/ui/core/aplicacion_memelab.dart`
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'view_models/tema_viewmodel.dart';
 
-class AplicacionCatalogo extends StatelessWidget {
-  const AplicacionCatalogo({
+class AplicacionMemeLab extends StatelessWidget {
+  const AplicacionMemeLab({
     super.key,
     required this.router,
     required this.tema,
@@ -158,13 +158,13 @@ class AplicacionCatalogo extends StatelessWidget {
     listenable: tema,
     builder: (context, _) => MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Catálogo de widgets',
+      title: 'MemeLab',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.indigo,
+          seedColor: Colors.deepOrange,
           brightness: Brightness.dark,
         ),
       ),
@@ -185,23 +185,28 @@ class AplicacionCatalogo extends StatelessWidget {
 ```dart
 import 'package:flutter/material.dart';
 import 'data/repositories/ajustes_preferencias_repository.dart';
-import 'data/repositories/inscripciones_local_repository.dart';
-import 'data/services/inscripciones_local_service.dart';
+import 'data/repositories/memes_local_repository.dart';
+import 'data/services/memes_local_service.dart';
 import 'data/services/preferencias_service.dart';
-import 'ui/core/aplicacion_catalogo.dart';
+import 'ui/core/aplicacion_memelab.dart';
 import 'ui/core/app_router.dart';
 import 'ui/core/view_models/sesion_viewmodel.dart';
 import 'ui/core/view_models/tema_viewmodel.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final repository = InscripcionesLocalRepository(const InscripcionesLocalService());
+  const repository = MemesLocalRepository(MemesLocalService());
   final sesion = SesionViewModel();
   final ajustes = AjustesPreferenciasRepository(PreferenciasService());
   final tema = TemaViewModel(ajustes);
   await tema.cargar();
-  final router = crearRouter(repository, sesion, ajustes, tema);
-  runApp(AplicacionCatalogo(router: router, tema: tema));
+  final router = crearRouter(
+    repository: repository,
+    sesion: sesion,
+    ajustes: ajustes,
+    tema: tema,
+  );
+  runApp(AplicacionMemeLab(router: router, tema: tema));
 }
 ```
 
@@ -209,52 +214,96 @@ Future<void> main() async {
 - **`WidgetsFlutterBinding.ensureInitialized()`**: los paquetes que hablan con el sistema operativo, como `shared_preferences`, necesitan que Flutter esté inicializado. `runApp` lo hace por nosotros, pero aquí los usamos antes de llamarlo.
 - Mientras se lee la preferencia, el sistema muestra la pantalla de inicio nativa. La lectura dura unos milisegundos, así que no se aprecia.
 
-## Elegir el tema en Ayuda
+## Elegir el tema en Ajustes
 
-En `app_router.dart`, añade el parámetro `TemaViewModel tema` a `crearRouter` y pásalo a la pantalla de Ayuda:
+En `app_router.dart`, añade el parámetro `required TemaViewModel tema` a `crearRouter` y pásalo a la pantalla de Ajustes:
 
 ```dart
-builder: (context, state) => AyudaPantalla(ajustes: ajustes, tema: tema),
+builder: (context, state) => AjustesPantalla(ajustes: ajustes, tema: tema),
 ```
 
-En `AyudaPantalla`, añade el campo `final TemaViewModel tema;` con su parámetro `required this.tema` en el constructor, y las importaciones de `tema_viewmodel.dart` y `modo_tema.dart`. Después, cambia el `ListenableBuilder` para que escuche a los dos ViewModels y añade el selector al final de la lista:
+`AjustesPantalla` recibe el tema, escucha a los dos ViewModels y añade el selector al final de la lista:
 
-`lib/ui/navegacion_avanzada/ui/ayuda_pantalla.dart` (fragmento)
+`lib/ui/ajustes/ui/ajustes_pantalla.dart` (archivo completo)
 
 ```dart
-body: ListenableBuilder(
-  listenable: Listenable.merge([_viewModel, widget.tema]),
-  builder: (context, _) => ListView(
-    children: [
-      // ... interruptor y consejo, como antes
-      const ListTile(title: Text('Tema')),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: SegmentedButton<ModoTema>(
-          segments: const [
-            ButtonSegment(
-              value: ModoTema.sistema,
-              label: Text('Sistema'),
-              icon: Icon(Icons.brightness_auto),
+import 'package:flutter/material.dart';
+import '../../../domain/models/modo_tema.dart';
+import '../../../domain/repositories/ajustes_repository.dart';
+import '../../core/view_models/tema_viewmodel.dart';
+import '../view_models/ajustes_viewmodel.dart';
+
+class AjustesPantalla extends StatefulWidget {
+  const AjustesPantalla({super.key, required this.ajustes, required this.tema});
+
+  final AjustesRepository ajustes;
+  final TemaViewModel tema;
+
+  @override
+  State<AjustesPantalla> createState() => _AjustesPantallaState();
+}
+
+class _AjustesPantallaState extends State<AjustesPantalla> {
+  late final AjustesViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = AjustesViewModel(widget.ajustes)..cargar();
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Ajustes')),
+    body: ListenableBuilder(
+      listenable: Listenable.merge([_viewModel, widget.tema]),
+      builder: (context, _) => ListView(
+        children: [
+          SwitchListTile(
+            title: const Text('Texto en mayúsculas'),
+            subtitle: const Text('Como en los memes clásicos'),
+            value: _viewModel.mayusculas,
+            onChanged: _viewModel.cargando
+                ? null
+                : _viewModel.cambiarMayusculas,
+          ),
+          const ListTile(title: Text('Tema')),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<ModoTema>(
+              segments: const [
+                ButtonSegment(
+                  value: ModoTema.sistema,
+                  label: Text('Sistema'),
+                  icon: Icon(Icons.brightness_auto),
+                ),
+                ButtonSegment(
+                  value: ModoTema.claro,
+                  label: Text('Claro'),
+                  icon: Icon(Icons.light_mode),
+                ),
+                ButtonSegment(
+                  value: ModoTema.oscuro,
+                  label: Text('Oscuro'),
+                  icon: Icon(Icons.dark_mode),
+                ),
+              ],
+              selected: {widget.tema.modo},
+              onSelectionChanged: (seleccion) =>
+                  widget.tema.cambiar(seleccion.first),
             ),
-            ButtonSegment(
-              value: ModoTema.claro,
-              label: Text('Claro'),
-              icon: Icon(Icons.light_mode),
-            ),
-            ButtonSegment(
-              value: ModoTema.oscuro,
-              label: Text('Oscuro'),
-              icon: Icon(Icons.dark_mode),
-            ),
-          ],
-          selected: {widget.tema.modo},
-          onSelectionChanged: (seleccion) => widget.tema.cambiar(seleccion.first),
-        ),
+          ),
+        ],
       ),
-    ],
-  ),
-),
+    ),
+  );
+}
 ```
 
 - **`SegmentedButton`** muestra varias opciones excluyentes unidas en una sola barra, como los botones de radio pero más compactos. `selected` es un conjunto (`Set`) porque el widget también admite selección múltiple; aquí siempre tiene un único elemento.
@@ -264,10 +313,10 @@ body: ListenableBuilder(
 
 | Acción | Resultado esperado |
 | --- | --- |
-| Abrir Ayuda y elegir **Oscuro** | Toda la aplicación cambia al tema oscuro al instante. |
+| Abrir Ajustes y elegir **Oscuro** | Toda la aplicación cambia al tema oscuro al instante. |
 | Cerrar la aplicación por completo y volver a abrirla | Se abre directamente en oscuro, sin mostrar antes el tema claro. |
 | Elegir **Sistema** y cambiar el modo oscuro en los ajustes del dispositivo | La aplicación sigue al dispositivo. |
-| Cambiar el tema estando en Talleres con una búsqueda | El tema cambia y la búsqueda se conserva: el router no se ha vuelto a crear. |
+| Cambiar el tema con el editor abierto en la pestaña Plantillas | El tema cambia y el editor conserva el texto: el router no se ha vuelto a crear. |
 
 ## Errores habituales
 

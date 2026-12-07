@@ -10,44 +10,36 @@ Antes de tocar la aplicación, pondremos en marcha el servidor y comprobaremos d
 
 json-server funciona con **Node.js**. Comprueba que lo tienes instalado con `node --version`; si no, instala la versión LTS desde [nodejs.org](https://nodejs.org/).
 
-Crea en la raíz del proyecto `catalogo_widgets` una carpeta `servidor/` con este archivo:
+Crea en la raíz del proyecto `memelab` una carpeta `servidor/` con este archivo:
 
 `servidor/db.json`
 
 ```json
 {
-  "valoraciones": [
+  "publicaciones": [
     {
-      "id": "v1",
-      "tallerId": "20",
-      "autor": "Ana",
-      "puntuacion": 5,
-      "comentario": "Muy práctico: salí con dos cuencos hechos.",
+      "id": "p1",
+      "autor": "ana",
+      "imagenUrl": "https://i.imgflip.com/1bij.jpg",
+      "textoSuperior": "UNO NO SIMPLEMENTE",
+      "textoInferior": "ENTREGA SIN HACER FLUTTER ANALYZE",
       "fecha": "2026-11-20T18:30:00.000"
     },
     {
-      "id": "v2",
-      "tallerId": "20",
-      "autor": "Pau",
-      "puntuacion": 4,
-      "comentario": "Bien explicado, aunque el grupo era grande.",
+      "id": "p2",
+      "autor": "pau",
+      "imagenUrl": "https://i.imgflip.com/2fm6x.jpg",
+      "textoSuperior": "YO ESPERANDO",
+      "textoInferior": "A QUE TERMINE EL GRADLE",
       "fecha": "2026-11-22T10:15:00.000"
-    },
-    {
-      "id": "v3",
-      "tallerId": "10",
-      "autor": "Pau",
-      "puntuacion": 3,
-      "comentario": "Me faltó tiempo para practicar con la cámara.",
-      "fecha": "2026-11-25T17:00:00.000"
     }
   ]
 }
 ```
 
-- Cada clave del objeto principal (`valoraciones`) es una **colección**: json-server crea una dirección con su nombre.
-- Los identificadores son texto, igual que los de los talleres (`'10'`, `'20'`, `'30'`). json-server también genera identificadores de texto para los elementos nuevos.
-- `tallerId` relaciona cada valoración con su taller. El taller Huerto urbano (`'30'`) no tiene valoraciones: nos servirá para ver el estado vacío.
+- Cada clave del objeto principal (`publicaciones`) es una **colección**: json-server crea una dirección con su nombre.
+- Los identificadores son texto (`"p1"`, `"p2"`). json-server también genera identificadores de texto para los elementos nuevos.
+- Cada publicación guarda la dirección de la imagen y los dos textos ya escritos. Así el muro no depende de las plantillas de cada teléfono: se dibuja solo con lo que llega del servidor.
 
 Desde la carpeta del proyecto, arranca el servidor:
 
@@ -58,7 +50,7 @@ npx json-server servidor/db.json
 `npx` descarga json-server la primera vez y lo ejecuta. El terminal muestra la dirección en la que escucha, `http://localhost:3000`, y se queda ocupado mientras el servidor está en marcha. Para pararlo, pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
 :::caution[json-server modifica el archivo]
-Cada valoración que publiques desde la aplicación se escribe en `db.json`. Guarda una copia del archivo original (por ejemplo, `db.inicial.json`) para poder volver a los datos de ejemplo.
+Cada meme que publiques desde la aplicación se escribe en `db.json`. Guarda una copia del archivo original (por ejemplo, `db.inicial.json`) para poder volver a los datos de ejemplo.
 :::
 
 ## Probar las direcciones
@@ -67,11 +59,11 @@ Abre estas direcciones en el navegador del ordenador:
 
 | Dirección | Resultado esperado |
 | --- | --- |
-| `http://localhost:3000/valoraciones` | Las tres valoraciones. |
-| `http://localhost:3000/valoraciones?tallerId=20` | Solo las dos de Cerámica. Así se **filtra** en json-server: `?campo=valor`. |
-| `http://localhost:3000/valoraciones?tallerId=30` | Una lista vacía, `[]`. No es un error: la petición ha ido bien y no hay datos. |
-| `http://localhost:3000/valoraciones/v1` | Solo la valoración `v1`. |
-| `http://localhost:3000/valoraciones/v99` | Un error `Not Found`, con el código `404`. |
+| `http://localhost:3000/publicaciones` | Las dos publicaciones. |
+| `http://localhost:3000/publicaciones?autor=pau` | Solo la de Pau. Así se **filtra** en json-server: `?campo=valor`. |
+| `http://localhost:3000/publicaciones?autor=lucia` | Una lista vacía, `[]`. No es un error: la petición ha ido bien y no hay datos. |
+| `http://localhost:3000/publicaciones/p1` | Solo la publicación `p1`. |
+| `http://localhost:3000/publicaciones/p99` | Un error `Not Found`, con el código `404`. |
 
 Las peticiones `POST` no se pueden hacer escribiendo una dirección. Las probaremos desde la aplicación.
 
@@ -85,17 +77,21 @@ Para la aplicación, `localhost` es **el propio dispositivo**, no tu ordenador. 
 | Genymotion | `http://10.0.3.2:3000` |
 | Dispositivo físico en la misma red wifi | `http://<IP de tu ordenador>:3000`, por ejemplo `http://192.168.1.35:3000` |
 
-Para conocer la IP del ordenador, usa `ipconfig` en Windows, `ip addr` en Linux o `ipconfig getifaddr en0` en macOS, y busca la dirección de la red wifi o de cable. Puedes comprobarla abriendo `http://<IP>:3000/valoraciones` en el navegador del teléfono. Si el teléfono no llega, revisa que los dos estén en la misma red y que el cortafuegos del ordenador permita el puerto 3000.
+Para conocer la IP del ordenador, usa `ipconfig` en Windows, `ip addr` en Linux o `ipconfig getifaddr en0` en macOS, y busca la dirección de la red wifi o de cable. Puedes comprobarla abriendo `http://<IP>:3000/publicaciones` en el navegador del teléfono. Si el teléfono no llega, revisa que los dos estén en la misma red y que el cortafuegos del ordenador permita el puerto 3000.
+
+:::tip[Un muro para toda la clase]
+Si todos los teléfonos apuntan a la IP del mismo ordenador, por ejemplo el del profesor, toda la clase compartirá un único muro.
+:::
 
 Guardaremos la dirección en un único sitio, para cambiarla sin buscarla por todo el código:
 
 `lib/data/services/api_config.dart`
 
 ```dart
-/// Dirección base del servidor. Cámbiala según dónde ejecutes la aplicación:
-/// emulador de Android Studio: http://10.0.2.2:3000
-/// Genymotion: http://10.0.3.2:3000
-/// dispositivo físico: http://<IP del ordenador>:3000
+// Dirección base del servidor. Cámbiala según dónde ejecutes la aplicación:
+// emulador de Android Studio: http://10.0.2.2:3000
+// Genymotion: http://10.0.3.2:3000
+// dispositivo físico: http://IP_DEL_ORDENADOR:3000
 const urlBaseApi = 'http://10.0.2.2:3000';
 
 /// Tiempo máximo de espera de cada petición.

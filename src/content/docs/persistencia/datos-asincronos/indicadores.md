@@ -16,9 +16,9 @@ const Center(child: CircularProgressIndicator())
 const LinearProgressIndicator()
 ```
 
-Usaremos el circular en el detalle de un taller y en los botones que trabajan, y la barra bajo el desplegable del formulario.
+Ya usas el circular en `MemeVista` mientras llega cada imagen. Lo usaremos también en el editor y en los botones que trabajan.
 
-Cuando sí sabemos qué forma tendrá el contenido, como una lista, es mejor mostrar un **esqueleto**: unas cajas grises en el lugar de cada fila. El usuario ve dónde aparecerán los datos y la transición es más suave que un círculo que desaparece de golpe.
+Cuando sí sabemos qué forma tendrá el contenido, como la lista de plantillas, es mejor mostrar un **esqueleto**: unas cajas grises en el lugar de cada fila. El usuario ve dónde aparecerán los datos y la transición es más suave que un círculo que desaparece de golpe. Nuestro esqueleto imita cada fila del listado: un cuadrado para la miniatura y dos barras para el texto.
 
 `lib/ui/core/ui/lista_esqueleto.dart`
 
@@ -45,10 +45,16 @@ class ListaEsqueleto extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: filas,
       itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [caja(180, 16), const SizedBox(height: 8), caja(110, 12)],
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            caja(56, 56),
+            const SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [caja(160, 16), const SizedBox(height: 8), caja(90, 12)],
+            ),
+          ],
         ),
       ),
     );
@@ -57,6 +63,6 @@ class ListaEsqueleto extends StatelessWidget {
 ```
 
 - **`ListView.builder` con `NeverScrollableScrollPhysics`**: el esqueleto ocupa el sitio de la lista, pero no se desplaza, porque no hay nada que ver.
-- **`surfaceContainerHighest`** es un color del tema un poco más oscuro que el fondo, así que el esqueleto también se ve bien en el tema oscuro.
+- **`surfaceContainerHighest`** es un color del tema un poco más oscuro que el fondo, así que el esqueleto también se verá bien cuando añadamos el tema oscuro.
 
 Continúa con [Recarga y tiempo límite](../recarga-y-tiempo-limite/).

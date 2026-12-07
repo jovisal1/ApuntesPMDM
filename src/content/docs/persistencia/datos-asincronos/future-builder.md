@@ -6,23 +6,24 @@ sidebar:
 
 Flutter incluye un widget que espera un `Future` y se reconstruye cuando cambia: **`FutureBuilder`**. Es útil para pantallas sencillas sin ViewModel, como una pantalla de información que lee un dato una vez.
 
-Este fragmento es solo un ejemplo para comparar; **no lo copies junto a la versión con ViewModel**: en el catálogo usamos la de los apartados anteriores.
+Este fragmento es solo un ejemplo para comparar; **no lo copies en MemeLab**: en la aplicación usamos la versión con ViewModel de los apartados anteriores.
 
 ```dart
 class _AcercaDeState extends State<AcercaDe> {
-  late final Future<List<Taller>> _talleres = widget.repository.obtenerTalleres();
+  late final Future<List<Plantilla>> _plantillas =
+      widget.repository.obtenerPlantillas();
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Taller>>(
-    future: _talleres,
+  Widget build(BuildContext context) => FutureBuilder<List<Plantilla>>(
+    future: _plantillas,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
         return const Center(child: CircularProgressIndicator());
       }
       if (snapshot.hasError) {
-        return const Center(child: Text('No se han podido cargar los talleres.'));
+        return const Center(child: Text('No se han podido cargar las plantillas.'));
       }
-      return Text('Hay ${snapshot.data!.length} talleres disponibles.');
+      return Text('MemeLab tiene ${snapshot.data!.length} plantillas.');
     },
   );
 }
@@ -38,7 +39,6 @@ class _AcercaDeState extends State<AcercaDe> {
 | Tiempo límite, filtros, errores propios | En la pantalla | En el ViewModel |
 | Probar la lógica sin interfaz | Difícil | Sencillo |
 
-Para el proyecto y para el catálogo usaremos ViewModels. Existe también `StreamBuilder`, que funciona igual que `FutureBuilder` pero con datos que llegan varias veces (un `Stream`). En este curso no lo necesitaremos.
-
+En MemeLab y en el proyecto usaremos ViewModels. Existe también `StreamBuilder`, que funciona igual que `FutureBuilder` pero con datos que llegan varias veces (un `Stream`). En este curso no lo necesitaremos.
 
 Continúa con [Errores habituales y comprobaciones](../comprobaciones/).

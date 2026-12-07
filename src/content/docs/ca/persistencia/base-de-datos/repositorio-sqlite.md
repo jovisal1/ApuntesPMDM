@@ -6,82 +6,107 @@ sidebar:
 
 El servici torna files; l’aplicació treballa amb models de domini. El repositori fa la conversió i complix el contracte, de manera que la resta de l’aplicació no sàpia que les dades venen de SQLite. En acabar esta pàgina, només canviarem la creació del repositori en `main.dart` per a passar de la memòria a la base de dades.
 
-## El model `Inscripcion`
+## El model `Meme`
 
-`lib/domain/models/inscripcion.dart`
+`lib/domain/models/meme.dart`
 
 ```dart
-import 'taller.dart';
+import 'plantilla.dart';
 
-class Inscripcion {
-  const Inscripcion({required this.id, required this.taller, required this.fecha});
+class Meme {
+  const Meme({
+    required this.id,
+    required this.plantilla,
+    required this.textoSuperior,
+    required this.textoInferior,
+    required this.fecha,
+  });
 
   final String id;
-  final Taller taller;
+  final Plantilla plantilla;
+  final String textoSuperior;
+  final String textoInferior;
   final DateTime fecha;
 }
 ```
 
-El model conté el `Taller` complet, no només el seu identificador: la pantalla necessitarà el títol. Igual que en la resta del domini, els identificadors són `String`, encara que en la base de dades siguen enters.
+El model conté la `Plantilla` completa, no només el seu identificador: la pantalla necessitarà el seu nom i la seua imatge per a dibuixar el mem. Igual que en la resta del domini, els identificadors són `String`, encara que en la base de dades siguen enters.
 
 ## El contracte s’amplia
 
-`lib/domain/repositories/inscripciones_repository.dart`
+`lib/domain/repositories/memes_repository.dart`
 
 ```dart
-import '../models/inscripcion.dart';
-import '../models/taller.dart';
-import '../models/usuario_inscripcion.dart';
+import '../models/meme.dart';
+import '../models/plantilla.dart';
+import '../models/usuario.dart';
 
-abstract class InscripcionesRepository {
-  Future<List<Taller>> obtenerTalleres();
-  Future<UsuarioInscripcion?> buscarUsuario(String nombre, String correo);
-  Future<UsuarioInscripcion?> buscarUsuarioPorId(String id);
+abstract class MemesRepository {
+  Future<List<Plantilla>> obtenerPlantillas();
+  Future<Usuario?> buscarUsuario(String apodo, String correo);
+  Future<Usuario?> buscarUsuarioPorId(String id);
 
-  Future<List<Inscripcion>> obtenerInscripciones(String usuarioId);
+  /// Memes del usuario, del más reciente al más antiguo.
+  Future<List<Meme>> obtenerMemes(String usuarioId);
 
-  /// Devuelve `false` si el usuario ya estaba inscrito en ese taller.
-  Future<bool> inscribir(String usuarioId, String tallerId);
+  /// Devuelve `false` si el usuario ya tenía un meme igual.
+  Future<bool> guardarMeme({
+    required String usuarioId,
+    required String plantillaId,
+    required String textoSuperior,
+    required String textoInferior,
+  });
 
-  Future<void> cancelar(String inscripcionId);
+  Future<void> borrarMeme(String memeId);
 }
 ```
 
 ## El repositori en memòria també complix el contracte
 
-El repositori en memòria, `InscripcionesLocalRepository`, ja no complix el contracte i l’aplicació no compila. No l’esborres: el continua usant `InscripcionEjemploPantalla`, la demostració del formulari del catàleg, i a més servix per a fer proves sense base de dades. Afig-li els tres mètodes guardant les inscripcions en una llista:
+El repositori en memòria, `MemesLocalRepository`, ja no complix el contracte i l’aplicació no compila. No l’esborres: servix per a fer proves sense base de dades i per a tornar-hi si alguna cosa falla. Afig-li els tres mètodes guardant els mems en una llista:
 
-`lib/data/repositories/inscripciones_local_repository.dart` (fragments; afig `import '../../domain/models/inscripcion.dart';`)
+`lib/data/repositories/memes_local_repository.dart` (fragments; afig `import '../../domain/models/meme.dart';`)
 
 ```dart
-class InscripcionesLocalRepository implements InscripcionesRepository {
+class MemesLocalRepository implements MemesRepository {
   // Ya no puede ser `const`: guarda una lista que cambia.
-  InscripcionesLocalRepository(this._servicio);
+  MemesLocalRepository(this._servicio);
 
-  final InscripcionesLocalService _servicio;
-  final _inscripciones = <({String usuarioId, Inscripcion inscripcion})>[];
+  final MemesLocalService _servicio;
+  final _memes = <({String usuarioId, Meme meme})>[];
   int _siguienteId = 1;
 
-  // ... obtenerTalleres, buscarUsuario y buscarUsuarioPorId no cambian
+  // ... obtenerPlantillas, buscarUsuario y buscarUsuarioPorId no cambian
 
   @override
-  Future<List<Inscripcion>> obtenerInscripciones(String usuarioId) async => [
-    for (final i in _inscripciones.reversed)
-      if (i.usuarioId == usuarioId) i.inscripcion,
+  Future<List<Meme>> obtenerMemes(String usuarioId) async => [
+    for (final m in _memes.reversed)
+      if (m.usuarioId == usuarioId) m.meme,
   ];
 
   @override
-  Future<bool> inscribir(String usuarioId, String tallerId) async {
-    final repetida = _inscripciones.any(
-      (i) => i.usuarioId == usuarioId && i.inscripcion.taller.id == tallerId,
+  Future<bool> guardarMeme({
+    required String usuarioId,
+    required String plantillaId,
+    required String textoSuperior,
+    required String textoInferior,
+  }) async {
+    final repetido = _memes.any(
+      (m) =>
+          m.usuarioId == usuarioId &&
+          m.meme.plantilla.id == plantillaId &&
+          m.meme.textoSuperior == textoSuperior &&
+          m.meme.textoInferior == textoInferior,
     );
-    if (repetida) return false;
-    final talleres = await obtenerTalleres();
-    _inscripciones.add((
+    if (repetido) return false;
+    final plantillas = await obtenerPlantillas();
+    _memes.add((
       usuarioId: usuarioId,
-      inscripcion: Inscripcion(
+      meme: Meme(
         id: '${_siguienteId++}',
-        taller: talleres.firstWhere((t) => t.id == tallerId),
+        plantilla: plantillas.firstWhere((p) => p.id == plantillaId),
+        textoSuperior: textoSuperior,
+        textoInferior: textoInferior,
         fecha: DateTime.now(),
       ),
     ));
@@ -89,44 +114,48 @@ class InscripcionesLocalRepository implements InscripcionesRepository {
   }
 
   @override
-  Future<void> cancelar(String inscripcionId) async {
-    _inscripciones.removeWhere((i) => i.inscripcion.id == inscripcionId);
+  Future<void> borrarMeme(String memeId) async {
+    _memes.removeWhere((m) => m.meme.id == memeId);
   }
+
+  // ... _aPlantilla y _aUsuario como antes
 }
 ```
 
-Cada element de la llista és un *record* amb dos camps: l’usuari i la seua inscripció. `reversed` torna primer la més recent, igual que farà la consulta SQL. Estes inscripcions es perden en tancar l’aplicació: per a conservar-les hi ha la base de dades.
+Cada element de la llista és un *record* amb dos camps: l’usuari i el seu mem. `reversed` torna primer el més recent, igual que farà la consulta SQL. Estos mems es perden en tancar l’aplicació: per a conservar-los està la base de dades.
+
+Com que el repositori ja no és `const`, en `main.dart` canvia `const repository = …` per `final repository = MemesLocalRepository(const MemesLocalService());` fins que el substituïsques pel de SQLite al final d’esta pàgina.
 
 ## La implementació amb SQLite
 
-`lib/data/repositories/inscripciones_sqlite_repository.dart`
+`lib/data/repositories/memes_sqlite_repository.dart`
 
 ```dart
-import '../../domain/models/inscripcion.dart';
-import '../../domain/models/taller.dart';
-import '../../domain/models/usuario_inscripcion.dart';
-import '../../domain/repositories/inscripciones_repository.dart';
-import '../services/inscripciones_sqlite_service.dart';
+import '../../domain/models/meme.dart';
+import '../../domain/models/plantilla.dart';
+import '../../domain/models/usuario.dart';
+import '../../domain/repositories/memes_repository.dart';
+import '../services/memes_sqlite_service.dart';
 
-class InscripcionesSqliteRepository implements InscripcionesRepository {
-  const InscripcionesSqliteRepository(this._servicio);
+class MemesSqliteRepository implements MemesRepository {
+  const MemesSqliteRepository(this._servicio);
 
-  final InscripcionesSqliteService _servicio;
+  final MemesSqliteService _servicio;
 
   @override
-  Future<List<Taller>> obtenerTalleres() async {
-    final filas = await _servicio.leerTalleres();
-    return List.unmodifiable(filas.map(_aTaller));
+  Future<List<Plantilla>> obtenerPlantillas() async {
+    final filas = await _servicio.leerPlantillas();
+    return List.unmodifiable(filas.map(_aPlantilla));
   }
 
   @override
-  Future<UsuarioInscripcion?> buscarUsuario(String nombre, String correo) async {
-    final fila = await _servicio.buscarUsuario(nombre, correo);
+  Future<Usuario?> buscarUsuario(String apodo, String correo) async {
+    final fila = await _servicio.buscarUsuario(apodo, correo);
     return fila == null ? null : _aUsuario(fila);
   }
 
   @override
-  Future<UsuarioInscripcion?> buscarUsuarioPorId(String id) async {
+  Future<Usuario?> buscarUsuarioPorId(String id) async {
     final numero = int.tryParse(id);
     if (numero == null) return null;
     final fila = await _servicio.buscarUsuarioPorId(numero);
@@ -134,40 +163,57 @@ class InscripcionesSqliteRepository implements InscripcionesRepository {
   }
 
   @override
-  Future<List<Inscripcion>> obtenerInscripciones(String usuarioId) async {
-    final filas = await _servicio.leerInscripciones(int.parse(usuarioId));
-    return List.unmodifiable(filas.map(
-      (f) => Inscripcion(
-        id: f['id'].toString(),
-        taller: Taller(id: f['taller_id'].toString(), titulo: f['titulo'] as String),
-        fecha: DateTime.parse(f['fecha'] as String),
+  Future<List<Meme>> obtenerMemes(String usuarioId) async {
+    final filas = await _servicio.leerMemes(int.parse(usuarioId));
+    return List.unmodifiable(
+      filas.map(
+        (f) => Meme(
+          id: f['id'].toString(),
+          plantilla: Plantilla(
+            id: f['plantilla_id'].toString(),
+            nombre: f['nombre'] as String,
+            imagenUrl: f['imagen_url'] as String,
+          ),
+          textoSuperior: f['texto_superior'] as String,
+          textoInferior: f['texto_inferior'] as String,
+          fecha: DateTime.parse(f['fecha'] as String),
+        ),
       ),
-    ));
+    );
   }
 
   @override
-  Future<bool> inscribir(String usuarioId, String tallerId) async {
-    final id = await _servicio.insertarInscripcion(
-      int.parse(usuarioId),
-      int.parse(tallerId),
-      DateTime.now(),
+  Future<bool> guardarMeme({
+    required String usuarioId,
+    required String plantillaId,
+    required String textoSuperior,
+    required String textoInferior,
+  }) async {
+    final id = await _servicio.insertarMeme(
+      usuarioId: int.parse(usuarioId),
+      plantillaId: int.parse(plantillaId),
+      textoSuperior: textoSuperior,
+      textoInferior: textoInferior,
+      fecha: DateTime.now(),
     );
     return id > 0;
   }
 
   @override
-  Future<void> cancelar(String inscripcionId) =>
-      _servicio.borrarInscripcion(int.parse(inscripcionId));
+  Future<void> borrarMeme(String memeId) =>
+      _servicio.borrarMeme(int.parse(memeId));
 
-  Taller _aTaller(Fila f) => Taller(id: f['id'].toString(), titulo: f['titulo'] as String);
-
-  UsuarioInscripcion _aUsuario(Fila f) => UsuarioInscripcion(
+  Plantilla _aPlantilla(Fila f) => Plantilla(
     id: f['id'].toString(),
     nombre: f['nombre'] as String,
-    apellidos: f['apellidos'] as String,
+    imagenUrl: f['imagen_url'] as String,
+  );
+
+  Usuario _aUsuario(Fila f) => Usuario(
+    id: f['id'].toString(),
+    apodo: f['apodo'] as String,
+    nombre: f['nombre'] as String,
     correo: f['correo'] as String,
-    telefono: f['telefono'] as String,
-    localidad: f['localidad'] as String,
   );
 }
 ```
@@ -176,24 +222,25 @@ class InscripcionesSqliteRepository implements InscripcionesRepository {
 
 Cada valor d’una fila és `Object?`, perquè una columna pot contindre text, números o `NULL`. Per a usar-lo, el convertim al tipus que esperem:
 
-- **`f['titulo'] as String`** afirma que el valor és un text. Si no ho fora, per exemple perquè la columna es diu d’una altra manera, l’aplicació llançaria un error en llegir-lo. Eixe error apareix tan prompte com es prova la pantalla, no més tard amb dades equivocades.
+- **`f['nombre'] as String`** afirma que el valor és un text. Si no ho fora, per exemple perquè la columna es diu d’una altra manera, l’aplicació llançaria un error en llegir-lo. Eixe error apareix tan prompte com es prova la pantalla, no més tard amb dades equivocades.
 - **`f['id'].toString()`** convertix l’enter de la base de dades en el `String` que usa el domini.
 - **`DateTime.parse`** reconstruïx la data a partir del text ISO 8601 que guardem.
 - **`int.parse` / `int.tryParse`** fan el camí contrari en consultar. En `buscarUsuarioPorId` usem `tryParse`, perquè l’identificador ve de l’emmagatzematge segur i podria no ser un número; en eixe cas, no hi ha usuari.
 
-Les conversions repetides van a mètodes privats (`_aTaller`, `_aUsuario`). Així, si canvia una columna, només cal corregir un lloc.
+Les conversions repetides van a mètodes privats (`_aPlantilla`, `_aUsuario`). Així, si canvia una columna, només cal corregir un lloc.
 
 ## Canviar d’implementació en `main`
 
 En `main.dart`, substituïx la creació del repositori:
 
 ```dart
-final baseDatos = BaseDatosService();
-final repository = InscripcionesSqliteRepository(InscripcionesSqliteService(baseDatos));
+final repository = MemesSqliteRepository(
+  MemesSqliteService(BaseDatosService()),
+);
 ```
 
-Afig també les importacions d’`InscripcionesSqliteRepository`, `InscripcionesSqliteService` i `BaseDatosService`. És l’únic canvi necessari fora de la capa de dades. Les pantalles, el router i els ViewModels continuen rebent un `InscripcionesRepository` i no saben que ara darrere hi ha una base de dades. Este és l’avantatge d’haver separat el contracte de la seua implementació des de la unitat de formularis.
+Substituïx també les importacions de `MemesLocalRepository` i `MemesLocalService` per les de `MemesSqliteRepository`, `MemesSqliteService` i `BaseDatosService`. És l’únic canvi necessari fora de la capa de dades. Les pantalles, el router i els ViewModels continuen rebent un `MemesRepository` i no saben que ara darrere hi ha una base de dades. Este és l’avantatge d’haver separat el contracte de la seua implementació.
 
-Torna a executar l’aplicació. El catàleg, el formulari i Mi cuenta protegida han de funcionar igual que abans, amb una diferència visible: els tallers apareixen ordenats per títol (Cerámica, Fotografía, Huerto urbano), perquè la consulta usa `orderBy: 'titulo'`. Les dades ja ixen de SQLite.
+Torna a executar l’aplicació. Les plantilles, el login i la sessió recordada han de funcionar igual que abans, amb una diferència visible: les plantilles apareixen ordenades per nom (Ancient Aliens, Bad Luck Brian, Disaster Girl…), perquè la consulta usa `orderBy: 'nombre'`. Les dades ja ixen de SQLite.
 
-Continua amb [Mostrar les inscripcions](../mis-inscripciones/).
+Continua amb [Guardar i mostrar els teus mems](../mis-memes/).
