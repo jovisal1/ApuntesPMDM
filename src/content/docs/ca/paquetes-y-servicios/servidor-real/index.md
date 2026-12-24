@@ -22,7 +22,7 @@ Construirem **Objetos perdidos**, el tauler de l’institut. Qualsevol pot veure
 | --- | --- | --- |
 | **Base de dades** PostgreSQL | Taules relacionades, amb SQL | Els objectes i els perfils |
 | **API de dades** | Llegir i escriure les taules per HTTPS | El que usa l’aplicació |
-| **Auth** | Comptes, contrasenyes i sessions | Entrar i crear un compte |
+| **Auth** | Comptes, contrasenyes i sessions | Entrar i crear un compte, també amb GitHub |
 | **Storage** | Guardar fitxers | Les fotos de perfil |
 
 ![Arquitectura amb Supabase: en el telèfon, la pantalla usa el ViewModel, este el repositori i este el servici. El servici envia per HTTPS la clau pública i el token de la sessió a tres peces de Supabase: Auth, l’API de dades i Storage. L’API de dades i Storage passen pels permisos abans d’arribar a la base de dades i als fitxers.](../../../../../assets/paquetes-y-servicios/arquitectura-ca.svg)
@@ -39,7 +39,7 @@ L’aplicació parla **directament** amb la base de dades a través de l’API: 
 | Què es permet | Tot | El que diguen els permisos |
 | En l’aplicació | Paquet `http` i adreces | Paquet `supabase_flutter` i mètodes |
 
-Els contractes dels repositoris, els ViewModels i les pantalles continuaran igual, excepte en afegir la foto de perfil, que és una funció nova.
+Els contractes dels repositoris, els ViewModels i les pantalles continuaran igual, excepte en afegir la foto de perfil i l’accés social, que són funcions noves.
 
 ## Com treballarem
 
@@ -50,7 +50,8 @@ Els contractes dels repositoris, els ViewModels i les pantalles continuaran igua
 5. **[Comptes i sessió](./cuentas-y-sesion/).** Registre i accés amb contrasenya, perfils i sessió recordada.
 6. **[Escriure amb permisos](./escribir-con-permisos/).** Publicar i marcar com a tornat, cada compte només el que és seu.
 7. **[La foto de perfil](./foto-de-perfil/).** Triar una imatge i guardar-la en Storage.
-8. **[Errors habituals i comprovacions](./comprobaciones/).** El que sol fallar i com provar-ho.
+8. **[Accés social](./acceso-social/).** Entrar amb un compte de GitHub, sense contrasenya nova.
+9. **[Errors habituals i comprovacions](./comprobaciones/).** El que sol fallar i com provar-ho.
 
 Quasi totes les pàgines acaben amb una **activitat** breu. No necessites haver-la fet per a continuar amb la següent.
 

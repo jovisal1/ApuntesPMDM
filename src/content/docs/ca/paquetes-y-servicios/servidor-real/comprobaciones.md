@@ -1,7 +1,7 @@
 ---
 title: "Errors habituals i comprovacions"
 sidebar:
-  order: 9
+  order: 10
 ---
 
 Amb un servidor real, moltes fallades no estan en el codi de l’aplicació, sinó en els permisos o en la configuració del projecte. Esta pàgina reunix les més freqüents i una comprovació completa.
@@ -18,6 +18,9 @@ Amb un servidor real, moltes fallades no estan en el codi de l’aplicació, sin
 | «No se ha podido completar» en crear un compte | El disparador ha fallat o el correu no és vàlid. Mira **Logs → Auth**. |
 | «Confirma tu correo antes de entrar.» | **Confirm email** continua activat. |
 | El panell no deixa esborrar un compte | Té fitxers en Storage. Esborra’ls abans des de **Storage**. |
+| GitHub diu que la `redirect_uri` no és vàlida | La Callback URL registrada en GitHub no és la del teu projecte de Supabase. |
+| Després d’entrar en GitHub, el navegador es queda en una web | Falta `objetosperdidos://acceso` en les **Redirect URLs** o l’`intent-filter` del manifest. |
+| En tornar del navegador s’obri el tauler i no el formulari (o un error de ruta, si la teua aplicació no té la ruta `/`) | Falta `flutter_deeplinking_enabled` en `false`. |
 | Tot falla amb `Failed host lookup` | L’URL està mal copiada, no hi ha Internet o el projecte està pausat. |
 | `MissingPluginException` | Falta aturar l’aplicació i tornar a executar `flutter run` després d’instal·lar un paquet. |
 
@@ -43,6 +46,7 @@ Fes-la amb dos comptes, Ana i Pau, i si pot ser amb dos dispositius.
 | Obrir el tauler en un altre dispositiu | Es veu el mateix objecte. |
 | Marcar-lo com a tornat | Els dos dispositius ho mostren en recarregar. |
 | Posar una foto, tancar l’aplicació i obrir-la | Continuen la sessió i la foto. |
+| Tancar la sessió i entrar amb GitHub | Torna a l’aplicació amb la sessió iniciada. |
 | Repetir les proves que se salten la interfície d’[Escriure amb permisos](../escribir-con-permisos/#provar) | El servidor les rebutja. |
 | Buscar `supabase` en `lib/ui` i `lib/domain` | Cap resultat. |
 | `flutter analyze` | Sense errors. |

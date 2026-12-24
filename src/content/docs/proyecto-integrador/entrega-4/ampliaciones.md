@@ -23,6 +23,10 @@ Guarda la disponibilidad en Supabase y evita que dos cuentas reserven el mismo e
 
 Escucha `onAuthStateChange` para que la aplicación vuelva a Acceso cuando la sesión deje de ser válida, sin que ninguna pantalla conozca Supabase.
 
+## Un segundo proveedor
+
+Añade otro proveedor de acceso social. Comprueba qué ocurre si la misma persona entra con los dos usando el mismo correo, y explícalo en el README.
+
 ## Modificar el nombre
 
 Permite editar el nombre desde Perfil, con validación. Decide qué permiso hay que añadir en la tabla `perfiles`.

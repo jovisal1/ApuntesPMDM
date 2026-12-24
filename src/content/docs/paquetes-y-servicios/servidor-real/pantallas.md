@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-Completamos la versión de partida con la interfaz. Salvo la de Perfil, que cambiará al añadir la foto, estas pantallas se quedarán como están hasta el final.
+Completamos la versión de partida con la interfaz. Salvo la de Perfil y la de acceso, que cambiarán al añadir la foto y el acceso social, estas pantallas se quedarán como están hasta el final.
 
 ## Componentes comunes
 

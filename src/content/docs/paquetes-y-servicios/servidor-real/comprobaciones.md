@@ -1,7 +1,7 @@
 ---
 title: "Errores habituales y comprobaciones"
 sidebar:
-  order: 9
+  order: 10
 ---
 
 Con un servidor real, muchos fallos no están en el código de la aplicación, sino en los permisos o en la configuración del proyecto. Esta página reúne los más frecuentes y una comprobación completa.
@@ -18,6 +18,9 @@ Con un servidor real, muchos fallos no están en el código de la aplicación, s
 | «No se ha podido completar» al crear una cuenta | El disparador ha fallado o el correo no es válido. Mira **Logs → Auth**. |
 | «Confirma tu correo antes de entrar.» | **Confirm email** sigue activado. |
 | El panel no deja borrar una cuenta | Tiene archivos en Storage. Bórralos antes desde **Storage**. |
+| GitHub dice que la `redirect_uri` no es válida | La Callback URL registrada en GitHub no es la de tu proyecto de Supabase. |
+| Después de entrar en GitHub, el navegador se queda en una web | Falta `objetosperdidos://acceso` en las **Redirect URLs** o el `intent-filter` del manifiesto. |
+| Al volver del navegador se abre el tablón y no el formulario (o un error de ruta, si tu aplicación no tiene la ruta `/`) | Falta `flutter_deeplinking_enabled` en `false`. |
 | Todo falla con `Failed host lookup` | La URL está mal copiada, no hay Internet o el proyecto está pausado. |
 | `MissingPluginException` | Falta detener la aplicación y volver a ejecutar `flutter run` después de instalar un paquete. |
 
@@ -43,6 +46,7 @@ Hazla con dos cuentas, Ana y Pau, y a ser posible con dos dispositivos.
 | Abrir el tablón en otro dispositivo | Se ve el mismo objeto. |
 | Marcarlo como devuelto | Los dos dispositivos lo muestran al recargar. |
 | Poner una foto, cerrar la aplicación y abrirla | Siguen la sesión y la foto. |
+| Cerrar sesión y entrar con GitHub | Vuelve a la aplicación con la sesión iniciada. |
 | Repetir las pruebas que se saltan la interfaz de [Escribir con permisos](../escribir-con-permisos/#probar) | El servidor las rechaza. |
 | Buscar `supabase` en `lib/ui` y `lib/domain` | Ningún resultado. |
 | `flutter analyze` | Sin errores. |

@@ -520,4 +520,4 @@ Mostra la foto de l’autor al costat de cada objecte.
 | Obrir el tauler sense sessió | Els objectes d’Ana mostren la seua foto; els de consergeria, la inicial C. |
 | Ana canvia la seua foto i Pau llisca el tauler | Pau veu la foto nova. |
 
-Continua amb [Errors habituals i comprovacions](../comprobaciones/).
+Continua amb [Accés social](../acceso-social/).

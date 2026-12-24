@@ -1,6 +1,6 @@
 ---
 title: "Comptes i sessió"
-description: "Registre, accés amb contrasenya i sessió recordada amb Supabase en la quarta entrega."
+description: "Registre, accés amb contrasenya, accés social i sessió recordada amb Supabase en la quarta entrega."
 sidebar:
   order: 3
 ---
@@ -38,6 +38,26 @@ El nom viatja en les dades addicionals del registre. L’aplicació **no** inser
 | **Recordar el meu correu** marcada | Funciona com en l’Entrega 3. No es guarda mai la contrasenya. |
 
 L’enllaç a Registre i el de tornada conserven la destinació, com en les entregues anteriors.
+
+## Accés social
+
+S’explica en [Accés social](../../../paquetes-y-servicios/servidor-real/acceso-social/). Accés i Registre oferixen el mateix botó, per exemple **Continuar amb GitHub**. Usa el proveïdor que preferisques entre els que admet Supabase.
+
+- L’aplicació té un esquema propi, diferent del d’Objetos perdidos, declarat en el manifest i en les **Redirect URLs** de Supabase.
+- El disparador crea el perfil també en este cas, encara que el proveïdor no envie el nom o siga massa llarg. Adapta el límit de l’exemple al de la teua taula.
+- Al costat del botó s’avisa que, en continuar, s’accepten les condicions, perquè no es passa per la casella de Registre.
+- El *Client secret* només està en el panell de Supabase.
+
+| Situació | Comportament esperat |
+| --- | --- |
+| Entrar per primera vegada | S’obri el navegador i, en donar permís, torna a l’aplicació amb la sessió iniciada. Es crea el seu perfil. |
+| Entrar una altra vegada | Recupera el mateix compte, amb les seues reserves i la seua foto. |
+| Arribar des d’una ruta protegida | Després d’entrar, obri eixa destinació, si l’aplicació ha continuat oberta. |
+| Abandonar, entrar amb contrasenya i acabar després en el navegador | L’aplicació mostra el compte del proveïdor, mai les dades d’un amb la sessió d’un altre. |
+| Cancel·lar en la pàgina del proveïdor (si ja has donat permís, retira’l abans en la seua web) | Missatge d’error comprensible, i es pot tornar a intentar. |
+| Tornar a l’aplicació sense acabar | Els formularis continuen disponibles, sense cap indicador de càrrega permanent. |
+| Tancar l’aplicació i tornar a obrir-la | La sessió es recorda igual que amb contrasenya. |
+| **Recordar el meu correu** | No intervé en este accés. |
 
 ## Sessió
 

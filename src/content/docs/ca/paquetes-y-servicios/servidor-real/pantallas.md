@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-Completem la versió de partida amb la interfície. Excepte la de Perfil, que canviarà en afegir la foto, estes pantalles es quedaran com estan fins al final.
+Completem la versió de partida amb la interfície. Excepte la de Perfil i la d’accés, que canviaran en afegir la foto i l’accés social, estes pantalles es quedaran com estan fins al final.
 
 ## Components comuns
 

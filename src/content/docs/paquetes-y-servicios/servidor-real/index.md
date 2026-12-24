@@ -22,7 +22,7 @@ Es un proyecto nuevo. Su versión de partida guarda los datos en memoria y, paso
 | --- | --- | --- |
 | **Base de datos** PostgreSQL | Tablas relacionadas, con SQL | Los objetos y los perfiles |
 | **API de datos** | Leer y escribir las tablas por HTTPS | Lo que usa la aplicación |
-| **Auth** | Cuentas, contraseñas y sesiones | Entrar y crear una cuenta |
+| **Auth** | Cuentas, contraseñas y sesiones | Entrar y crear una cuenta, también con GitHub |
 | **Storage** | Guardar archivos | Las fotos de perfil |
 
 ![Arquitectura con Supabase: en el teléfono, la pantalla usa el ViewModel, este el repositorio y este el servicio. El servicio envía por HTTPS la clave pública y el token de la sesión a tres piezas de Supabase: Auth, la API de datos y Storage. La API de datos y Storage pasan por los permisos antes de llegar a la base de datos y a los archivos.](../../../../assets/paquetes-y-servicios/arquitectura-es.svg)
@@ -39,7 +39,7 @@ La aplicación habla **directamente** con la base de datos a través de la API: 
 | Qué se permite | Todo | Lo que digan los permisos |
 | En la aplicación | Paquete `http` y direcciones | Paquete `supabase_flutter` y métodos |
 
-Los contratos de los repositorios, los ViewModels y las pantallas seguirán igual, salvo al añadir la foto de perfil, que es una función nueva.
+Los contratos de los repositorios, los ViewModels y las pantallas seguirán igual, salvo al añadir la foto de perfil y el acceso social, que son funciones nuevas.
 
 ## Cómo vamos a trabajar
 
@@ -50,7 +50,8 @@ Los contratos de los repositorios, los ViewModels y las pantallas seguirán igua
 5. **[Cuentas y sesión](./cuentas-y-sesion/).** Registro y acceso con contraseña, perfiles y sesión recordada.
 6. **[Escribir con permisos](./escribir-con-permisos/).** Publicar y marcar como devuelto, cada cuenta solo lo suyo.
 7. **[La foto de perfil](./foto-de-perfil/).** Elegir una imagen y guardarla en Storage.
-8. **[Errores habituales y comprobaciones](./comprobaciones/).** Lo que suele fallar y cómo probarlo.
+8. **[Acceso social](./acceso-social/).** Entrar con una cuenta de GitHub, sin contraseña nueva.
+9. **[Errores habituales y comprobaciones](./comprobaciones/).** Lo que suele fallar y cómo probarlo.
 
 Casi todas las páginas terminan con una **actividad** breve. No necesitas haberla hecho para continuar con la siguiente.
 

@@ -520,4 +520,4 @@ Muestra la foto del autor junto a cada objeto.
 | Abrir el tablón sin sesión | Los objetos de Ana muestran su foto; los de conserjería, la inicial C. |
 | Ana cambia su foto y Pau desliza el tablón | Pau ve la foto nueva. |
 
-Continúa con [Errores habituales y comprobaciones](../comprobaciones/).
+Continúa con [Acceso social](../acceso-social/).
