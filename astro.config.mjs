@@ -281,7 +281,7 @@ export default defineConfig({
             {
               label: "Entrega 4",
               translations: { ca: "Lliurament 4" },
-              collapsed: false,
+              collapsed: true,
               items: [
                 { label: "Enunciado y organización", translations: { ca: "Enunciat i organització" }, slug: "proyecto-integrador/entrega-4" },
                 { slug: "proyecto-integrador/entrega-4/base-de-datos" },
