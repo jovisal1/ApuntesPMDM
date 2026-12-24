@@ -246,7 +246,7 @@ export default defineConfig({
             {
               label: "Entrega 1",
               translations: { ca: "Lliurament 1" },
-              collapsed: false,
+              collapsed: true,
               items: [
                 { label: "Enunciado y organización", translations: { ca: "Enunciat i organització" }, slug: "proyecto-integrador/entrega-1" },
                 { slug: "proyecto-integrador/entrega-1/dominio" },
@@ -258,7 +258,7 @@ export default defineConfig({
             {
               label: "Entrega 2",
               translations: { ca: "Lliurament 2" },
-              collapsed: false,
+              collapsed: true,
               items: [
                 { label: "Enunciado y organización", translations: { ca: "Enunciat i organització" }, slug: "proyecto-integrador/entrega-2" },
                 { slug: "proyecto-integrador/entrega-2/rutas" },
@@ -269,7 +269,7 @@ export default defineConfig({
             {
               label: "Entrega 3",
               translations: { ca: "Lliurament 3" },
-              collapsed: false,
+              collapsed: true,
               items: [
                 { label: "Enunciado y organización", translations: { ca: "Enunciat i organització" }, slug: "proyecto-integrador/entrega-3" },
                 { slug: "proyecto-integrador/entrega-3/datos-locales" },
