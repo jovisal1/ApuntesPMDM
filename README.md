@@ -64,6 +64,6 @@ Las traducciones de la interfaz en valenciano están en `src/content/i18n/ca.jso
 
 El sitio está configurado para **https://jovisal1.github.io/ApuntesPMDM/**.
 
-En GitHub, selecciona **Settings → Pages → Build and deployment → Source → GitHub Actions**. Como el despliegue se ejecuta en cualquier rama, el entorno **Settings → Environments → github-pages** debe permitir las ramas desde las que quieras publicar.
+En GitHub, selecciona **Settings → Pages → Build and deployment → Source → GitHub Actions**. El despliegue solo se ejecuta desde `main`.
 
-El workflow `.github/workflows/deploy.yml` comprueba el proyecto, genera la web y la publica automáticamente con **cada push a cualquier rama**. También puede ejecutarse manualmente desde Actions. La versión publicada corresponde al push que despliegue el workflow; incluye `package-lock.json` en los commits para instalar las dependencias de forma reproducible.
+El workflow `.github/workflows/deploy.yml` comprueba el proyecto, genera la web y la publica automáticamente con **cada push a `main`**; las demás ramas no se publican. También puede ejecutarse manualmente desde Actions. Incluye `package-lock.json` en los commits para instalar las dependencias de forma reproducible.
