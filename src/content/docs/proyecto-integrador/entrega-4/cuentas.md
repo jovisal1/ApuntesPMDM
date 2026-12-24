@@ -41,7 +41,7 @@ El enlace a Registro y el de vuelta conservan el destino, como en las entregas a
 
 ## Acceso social
 
-Se explica en [Acceso social](../../../paquetes-y-servicios/servidor-real/acceso-social/). Acceso y Registro ofrecen el mismo botón, por ejemplo **Continuar con GitHub**. Usa el proveedor que prefieras entre los que admite Supabase.
+Se explica en [Acceso social](../../../paquetes-y-servicios/servidor-real/acceso-social/). Acceso y Registro ofrecen el mismo botón, por ejemplo **Continuar con Google**. Usa el proveedor que prefieras entre los que admite Supabase.
 
 - La aplicación tiene un esquema propio, distinto del de Objetos perdidos, declarado en el manifiesto y en las **Redirect URLs** de Supabase.
 - El disparador crea el perfil también en este caso, aunque el proveedor no envíe el nombre o sea demasiado largo. Adapta el límite del ejemplo al de tu tabla.

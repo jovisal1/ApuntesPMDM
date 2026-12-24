@@ -41,7 +41,7 @@ L’enllaç a Registre i el de tornada conserven la destinació, com en les entr
 
 ## Accés social
 
-S’explica en [Accés social](../../../paquetes-y-servicios/servidor-real/acceso-social/). Accés i Registre oferixen el mateix botó, per exemple **Continuar amb GitHub**. Usa el proveïdor que preferisques entre els que admet Supabase.
+S’explica en [Accés social](../../../paquetes-y-servicios/servidor-real/acceso-social/). Accés i Registre oferixen el mateix botó, per exemple **Continuar amb Google**. Usa el proveïdor que preferisques entre els que admet Supabase.
 
 - L’aplicació té un esquema propi, diferent del d’Objetos perdidos, declarat en el manifest i en les **Redirect URLs** de Supabase.
 - El disparador crea el perfil també en este cas, encara que el proveïdor no envie el nom o siga massa llarg. Adapta el límit de l’exemple al de la teua taula.

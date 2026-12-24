@@ -34,7 +34,7 @@ Alguns comportaments de l’Entrega 3 canvien:
 - **Accés i Registre demanen contrasenya.** Accés deixa de comparar el nom i el correu: usa el correu i la contrasenya. L’aplicació no guarda contrasenyes enlloc.
 - **En Registre**, la confirmació del correu se substituïx per la de la contrasenya. L’acceptació de condicions es manté.
 - **Registre inicia la sessió.** En crear el compte, l’usuari entra directament i va a la seua destinació, sense tornar a Accés. Desapareixen l’avís «Compte creat» i la precàrrega de dades en Accés.
-- **Accés i Registre tenen un botó per a entrar amb un proveïdor extern**, com GitHub o Google.
+- **Accés i Registre tenen un botó per a entrar amb un proveïdor extern**, com Google o GitHub.
 - **El correu únic el comprova el servidor**, no l’aplicació.
 - **La sessió guardada és la de Supabase**, amb els seus tokens. Substituïx l’identificador d’usuari que guardaves en l’emmagatzematge segur. La casella **Recordar el meu correu** es manté.
 - **Els identificadors són UUID** que genera el servidor. Els recordatoris de reserves antigues deixen de mostrar-se, i no és un error. El recordatori d’exemple ja no és necessari.

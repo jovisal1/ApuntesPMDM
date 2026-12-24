@@ -34,7 +34,7 @@ Algunos comportamientos de la Entrega 3 cambian:
 - **Acceso y Registro piden contraseña.** Acceso deja de comparar el nombre y el correo: usa el correo y la contraseña. La aplicación no guarda contraseñas en ningún sitio.
 - **En Registro**, la confirmación del correo se sustituye por la de la contraseña. La aceptación de condiciones se mantiene.
 - **Registro inicia la sesión.** Al crear la cuenta, el usuario entra directamente y va a su destino, sin volver a Acceso. Desaparecen el aviso «Cuenta creada» y la precarga de datos en Acceso.
-- **Acceso y Registro tienen un botón para entrar con un proveedor externo**, como GitHub o Google.
+- **Acceso y Registro tienen un botón para entrar con un proveedor externo**, como Google o GitHub.
 - **El correo único lo comprueba el servidor**, no la aplicación.
 - **La sesión guardada es la de Supabase**, con sus tokens. Sustituye al identificador de usuario que guardabas en el almacenamiento seguro. La casilla **Recordar mi correo** se mantiene.
 - **Los identificadores son UUID** que genera el servidor. Los recordatorios de reservas antiguas dejan de mostrarse, y no es un error. El recordatorio de ejemplo ya no es necesario.
