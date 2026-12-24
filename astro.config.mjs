@@ -217,6 +217,20 @@ export default defineConfig({
                 },
               ],
             },
+            {
+              label: "Paquetes y servicios",
+              translations: { ca: "Paquets i servicis" },
+              collapsed: true,
+              items: [
+                { slug: "paquetes-y-servicios" },
+                {
+                  label: "Un servidor real",
+                  translations: { ca: "Un servidor real" },
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "paquetes-y-servicios/servidor-real" } }],
+                },
+              ],
+            },
           ],
         },
         {
@@ -262,6 +276,18 @@ export default defineConfig({
                 { slug: "proyecto-integrador/entrega-3/datos-remotos" },
                 { slug: "proyecto-integrador/entrega-3/estados-de-carga" },
                 { slug: "proyecto-integrador/entrega-3/ampliaciones" },
+              ],
+            },
+            {
+              label: "Entrega 4",
+              translations: { ca: "Lliurament 4" },
+              collapsed: false,
+              items: [
+                { label: "Enunciado y organización", translations: { ca: "Enunciat i organització" }, slug: "proyecto-integrador/entrega-4" },
+                { slug: "proyecto-integrador/entrega-4/base-de-datos" },
+                { slug: "proyecto-integrador/entrega-4/cuentas" },
+                { slug: "proyecto-integrador/entrega-4/imagen-de-perfil" },
+                { slug: "proyecto-integrador/entrega-4/ampliaciones" },
               ],
             },
           ],
